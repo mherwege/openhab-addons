@@ -166,10 +166,12 @@ public class ThingDashboardService extends DefaultServletService {
                 final NeeoThingUID uid = new NeeoThingUID(
                         new String(req.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
                 final NeeoDevice device = context.getDefinitions().getDevice(uid);
-                if (device == null) {
+                // merge so a stored definition picks up item links added or removed since it was saved
+                final NeeoDevice mergedDevice = device == null ? null : device.merge(context);
+                if (mergedDevice == null) {
                     NeeoUtil.write(resp, gson.toJson(new ReturnStatus("Device no longer exists in openHAB!")));
                 } else {
-                    NeeoUtil.write(resp, gson.toJson(new ReturnStatus(device)));
+                    NeeoUtil.write(resp, gson.toJson(new ReturnStatus(mergedDevice)));
                 }
             } else if ("deletedevice".equalsIgnoreCase(paths[0])) {
                 final NeeoThingUID uid = new NeeoThingUID(

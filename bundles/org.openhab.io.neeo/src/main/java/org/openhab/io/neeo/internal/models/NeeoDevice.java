@@ -17,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -26,10 +27,12 @@ import java.util.Set;
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.core.items.Item;
-import org.openhab.core.items.ItemNotFoundException;
 import org.openhab.core.thing.Channel;
 import org.openhab.core.thing.Thing;
+import org.openhab.core.thing.link.ItemChannelLinkRegistry;
+import org.openhab.core.thing.type.ChannelKind;
 import org.openhab.core.thing.type.ChannelType;
+import org.openhab.core.thing.type.ChannelTypeRegistry;
 import org.openhab.io.neeo.internal.NeeoConstants;
 import org.openhab.io.neeo.internal.NeeoUtil;
 import org.openhab.io.neeo.internal.ServiceContext;
@@ -356,48 +359,77 @@ public class NeeoDevice {
             return null;
         }
 
-        final boolean exposeAll = context.isExposeAllThings();
+        return merge(thing, context.getChannelTypeRegistry(), context.getItemChannelLinkRegistry(),
+                context.isExposeAllThings());
+    }
 
-        final Set<String> itemNames = new HashSet<>();
-        final Set<String> existinglabels = new HashSet<>();
-        final List<NeeoDeviceChannel> newChannels = new ArrayList<>();
-
-        // Drop (by not adding them to the set/list) any channels that don't exist anymore
-        channels.stream().filter(c -> {
-            if (c.getKind() == NeeoDeviceChannelKind.TRIGGER) {
-                return true;
-            }
-            try {
-                context.getItemRegistry().getItem(c.getItemName());
-                return true;
-            } catch (ItemNotFoundException e) {
-                return false;
-            }
-        }).forEach(c -> {
-            itemNames.add(c.getItemName());
-            newChannels.add(c);
-            existinglabels.add(c.getLabel());
-        });
-
-        // Add any new channels
+    /**
+     * Merges the given {@link Thing} into this device. Stored channels keep their mapping as long as their item is
+     * still linked to a channel of the thing (or, for trigger channels, the trigger channel still exists). Items
+     * newly linked to the thing, and new trigger channels, are added unmapped (excluded) unless exposeAll is set.
+     * Channels whose item was unlinked or deleted, or whose trigger channel was removed, are dropped.
+     *
+     * @param thing the non-null thing this device represents
+     * @param channelTypeRegistry the non-null channel type registry
+     * @param linkRegistry the non-null item channel link registry
+     * @param exposeAll whether new channels should get a guessed capability type instead of being excluded
+     * @return the new, merged {@link NeeoDevice}
+     */
+    NeeoDevice merge(Thing thing, ChannelTypeRegistry channelTypeRegistry, ItemChannelLinkRegistry linkRegistry,
+            boolean exposeAll) {
+        // Snapshot of what the thing currently offers: linked items (per channel) and trigger channel ids
+        final Map<String, Entry<Item, Channel>> linkedItems = new LinkedHashMap<>();
+        final Map<String, Channel> triggerChannels = new LinkedHashMap<>();
         for (Channel channel : thing.getChannels()) {
-            final ChannelType channelType = context.getChannelTypeRegistry()
-                    .getChannelType(channel.getChannelTypeUID());
-
-            final Set<Item> linkedItems = context.getItemChannelLinkRegistry().getLinkedItems(uid);
-            if (linkedItems != null) {
-                for (Item item : linkedItems) {
-                    if (!itemNames.contains(item.getName())) {
-                        newChannels.addAll(NeeoDeviceChannel.from(item, channel, channelType,
-                                exposeAll ? NeeoCapabilityType.guessType(channelType) : NeeoCapabilityType.EXCLUDE,
-                                existinglabels));
-                    }
-
+            if (channel.getKind() == ChannelKind.TRIGGER) {
+                triggerChannels.put(channel.getUID().getId(), channel);
+            } else {
+                for (Item item : linkRegistry.getLinkedItems(channel.getUID())) {
+                    linkedItems.putIfAbsent(item.getName(), new AbstractMap.SimpleImmutableEntry<>(item, channel));
                 }
             }
         }
 
-        // TODO (increase driver version?)
+        final Set<String> knownNames = new HashSet<>();
+        final Set<String> existingLabels = new HashSet<>();
+        final List<NeeoDeviceChannel> newChannels = new ArrayList<>();
+
+        // Keep stored channels (and their mapping) that still exist, drop the others
+        for (NeeoDeviceChannel c : channels) {
+            final boolean exists = c.getKind() == NeeoDeviceChannelKind.TRIGGER
+                    ? triggerChannels.containsKey(c.getItemName())
+                    : linkedItems.containsKey(c.getItemName());
+            if (exists) {
+                knownNames.add(c.getItemName());
+                newChannels.add(c);
+                existingLabels.add(c.getLabel());
+            } else {
+                logger.debug("Dropping {} from device {}: no longer linked to the thing", c.getItemName(), uid);
+            }
+        }
+
+        // Add any new trigger channels
+        for (Entry<String, Channel> entry : triggerChannels.entrySet()) {
+            if (knownNames.add(entry.getKey())) {
+                newChannels.addAll(NeeoDeviceChannel.from(entry.getValue(),
+                        exposeAll ? NeeoCapabilityType.BUTTON : NeeoCapabilityType.EXCLUDE, ItemSubType.NONE,
+                        existingLabels));
+            }
+        }
+
+        // Add any newly linked items
+        for (Entry<String, Entry<Item, Channel>> entry : linkedItems.entrySet()) {
+            if (knownNames.add(entry.getKey())) {
+                final Item item = entry.getValue().getKey();
+                final Channel channel = entry.getValue().getValue();
+                final @Nullable ChannelType channelType = channelTypeRegistry
+                        .getChannelType(channel.getChannelTypeUID());
+                newChannels.addAll(NeeoDeviceChannel.from(item, channel, channelType,
+                        exposeAll ? NeeoCapabilityType.guessType(channelType) : NeeoCapabilityType.EXCLUDE,
+                        existingLabels));
+            }
+        }
+
         return new NeeoDevice(uid, driverVersion, type, manufacturer, thing.getLabel(), newChannels, timing,
                 deviceCapabilities, specificName, iconName);
     }
