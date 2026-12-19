@@ -251,17 +251,72 @@ When a user selects a list item on the remote, the command that will be sent wil
 
 Please note the value for each of the hard buttons is specified in the NEEO SDK documentation.
 
+#### Hard Buttons
+
+A button only reacts to a hard key on the remote when its NEEO label exactly matches a name the brain maps to that key.
+The "NEEO Label" dropdown offers these names under "Hard Buttons" (taken from the brain's key mappings on firmware 0.53.x):
+
+| Group      | NEEO labels                                                                       |
+|------------|-----------------------------------------------------------------------------------|
+| Volume     | MUTE TOGGLE, VOLUME UP, VOLUME DOWN                                               |
+| Channel    | CHANNEL UP, CHANNEL DOWN                                                          |
+| Cursor     | CURSOR UP, CURSOR DOWN, CURSOR LEFT, CURSOR RIGHT, CURSOR ENTER (the OK key)      |
+| Navigation | BACK, EXIT, MENU, GUIDE, MENU HOME, MENU DISC                                     |
+| Transport  | PLAY PAUSE, NEXT, PREVIOUS, FORWARD, REVERSE, NEXT TRACK, PREVIOUS TRACK          |
+| Tuner      | PRESET UP, PRESET DOWN, TUNING UP, TUNING DOWN                                    |
+
+Some keys send a different name on a long press:
+
+- MENU key: a short press sends GUIDE, a long press sends MENU.
+- BACK key: a short press sends BACK, a long press sends EXIT (TV and DVB devices).
+
+Define both names if the device should react to both presses.
+Which names a key sends also depends on the NEEO device type.
+
+Labels like ENTER, HOME, SKIP FORWARD or SKIP BACKWARD are not mapped to any hard key; use CURSOR ENTER, MENU HOME, NEXT and PREVIOUS instead.
+
+#### Control Buttons
+
+The "Control Buttons" in the dropdown are other names the brain recognizes.
+The brain uses them to build the screens of a device, so a group of buttons only shows when all its labels are mapped, unless noted as optional:
+
+| Screen buttons   | NEEO labels                                                                                                  |
+|------------------|--------------------------------------------------------------------------------------------------------------|
+| Power            | POWER ON, POWER OFF (used for the power steps in recipes)                                                    |
+| Number pad       | DIGIT 0 to DIGIT 9, optionally INFO and GUIDE                                                                |
+| Color buttons    | FUNCTION RED, FUNCTION GREEN, FUNCTION YELLOW, FUNCTION BLUE                                                 |
+| Transport        | PLAY and PAUSE, optionally STOP; or PLAY PAUSE TOGGLE and STOP                                               |
+| Transport search | REVERSE, FORWARD                                                                                             |
+| Transport scan   | PREVIOUS, NEXT                                                                                               |
+| Transport skip   | SKIP SECONDS BACKWARD, SKIP SECONDS FORWARD                                                                  |
+| Record           | RECORD, MY RECORDINGS, LIVE (each optional)                                                                  |
+| Language         | SUBTITLE, LANGUAGE (each optional)                                                                           |
+| Disc             | EJECT or OPEN/CLOSE                                                                                          |
+| Streaming apps   | AMAZON, CRACKLE, GOOGLE PLAY, HULU, HULU PLUS, NETFLIX, INPUT SPOTIFY, VIMEO, VUDU, YOU TUBE (each optional) |
+| Climate          | TEMP UP, TEMP DOWN                                                                                           |
+| Climate fan      | FAN SPEED UP, FAN SPEED DOWN                                                                                 |
+| Climate mode     | MODE, POLLEN MODE, TOBACCO MODE (each optional)                                                              |
+| Climate control  | FAN SPEED, ION, OSCILLATION, TIME (each optional)                                                            |
+| Sky              | BOX OFFICE, SKY, SERVICES, GUIDE, INTERACTIVE (each optional, only for Sky receivers)                        |
+| Inputs           | INPUT followed by the input name, like INPUT HDMI 1 (not in the dropdown, type the label)                    |
+
+SHUFFLE TOGGLE, REPEAT TOGGLE and CLEAR QUEUE are names used by the NEEO player.
+They can be mapped as buttons, but don't create the player screen on their own.
+
+Which groups are shown also depends on the NEEO device type.
+See the [NEEO widget documentation](https://github.com/NEEOInc/neeo-sdk/blob/master/widgetDocumentation.md) for the details.
+
 The following chart shows what openHAB command types are supported for each NEEO Capability type:
 
-| NEEO Capability Type | openHAB Command Type                                                                                                         |
-|----------------------|------------------------------------------------------------------------------------------------------------------------------|
-| Text Label           | Any                                                                                                                          |
-| Button               | Any non-readonly item                                                                                                        |
-| Switch               | onofftype, increasedecreasetype, nextprevioustype,openclosedtype,playpausetype,rewindfastforwardtype,stopmovetype,updowntype |
-| Slider               | percenttype, decimaltype, hsbtype, quantitytype                                                                              |
-| ImageURL             | stringtype                                                                                                                   |
-| Power                | onofftype                                                                                                                    |
-| List                 | stringtype, decimaltype                                                                                                      |
+| NEEO Capability Type | openHAB Command Type                                                                                                              |
+|----------------------|-----------------------------------------------------------------------------------------------------------------------------------|
+| Text Label           | Any                                                                                                                               |
+| Button               | Any non-readonly item                                                                                                             |
+| Switch               | OnOffType, IncreaseDecreaseType, NextPreviousType, OpenClosedType, PlayPauseType, RewindFastforwardType, StopMoveType, UpDownType |
+| Slider               | PercentType, DecimalType, HSBType, QuantityType                                                                                   |
+| ImageURL             | StringType                                                                                                                        |
+| Power                | OnOffType                                                                                                                         |
+| List                 | StringType, DecimalType, QuantityType                                                                                             |
 
 ##### HSBType
 
@@ -350,6 +405,23 @@ If this file is removed, it will be recreated from neeodefinitions.json, but the
 ## Firmware
 
 The following are notes on some of the NEEO Firmwares:
+
+### 53.x
+
+This is the last firmware released by NEEO.
+The following changes have occurred:
+
+1. The "Hard Buttons" labels now match the key mappings of the brain, see [Hard Buttons](#hard-buttons).
+1. HOME should be changed to MENU HOME.
+1. EXIT is no longer shown as "Back", use BACK for a short press of the BACK key.
+1. DIGIT SEPARARTOR should be changed to DIGIT SEPARATOR.
+1. CHANNEL SEARCH has been removed, the brain doesn't use it.
+1. Added the missing labels for screen buttons, see [Control Buttons](#control-buttons).
+
+Existing mappings are not changed automatically.
+The brain identifies a button by its label.
+When a mapping is saved, it adds new buttons to an existing device and updates the ones it knows, but never removes any.
+After changing a label, delete and re-add the device on the brain to remove the old button.
 
 ### 52.10
 
