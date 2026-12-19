@@ -145,13 +145,14 @@ public class ThingDashboardService extends DefaultServletService {
         try {
             if ("updatedevice".equalsIgnoreCase(paths[0])) {
                 final NeeoDevice device = gson.fromJson(req.getReader(), NeeoDevice.class);
-                context.getDefinitions().put(device);
+                final NeeoDevice stored = context.getDefinitions().put(device);
 
                 for (NeeoBrainServlet servlet : service.getServlets()) {
                     servlet.getBrainApi().restart(); // restart so brain will query changes
                 }
 
-                NeeoUtil.write(resp, gson.toJson(ReturnStatus.SUCCESS));
+                // return the stored device, its driver version may have been raised
+                NeeoUtil.write(resp, gson.toJson(new ReturnStatus(stored)));
             } else if ("restoredevice".equalsIgnoreCase(paths[0])) {
                 final NeeoThingUID uid = new NeeoThingUID(
                         new String(req.getInputStream().readAllBytes(), StandardCharsets.UTF_8));

@@ -248,6 +248,20 @@ public class NeeoDevice {
     }
 
     /**
+     * Returns a copy of this device with the given driver version
+     *
+     * @param driverVersion the driver version
+     * @return this device if the driver version is the same, otherwise a new {@link NeeoDevice}
+     */
+    public NeeoDevice withDriverVersion(int driverVersion) {
+        if (driverVersion == this.driverVersion) {
+            return this;
+        }
+        return new NeeoDevice(uid, driverVersion, type, manufacturer, name, channels, timing, deviceCapabilities,
+                specificName, iconName);
+    }
+
+    /**
      * Gets the channels (this is a disconnected array)
      *
      * @return the channels

@@ -390,6 +390,10 @@ function neeoController($scope, $http, $timeout, $window, orderBy, $uibModal, _)
         $http.post("neeostatus/updatedevice", device)
         .then(function(response) {
             if (response.data.success === true) {
+                // the server may have raised the driver version (it never goes backwards)
+                if (response.data.device !== undefined && response.data.device !== null) {
+                    device.driverVersion = response.data.device.driverVersion;
+                }
                 delete device.hasChanges;
                 delete device.isNewDevice;
 

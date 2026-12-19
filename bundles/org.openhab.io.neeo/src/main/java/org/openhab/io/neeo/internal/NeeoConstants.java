@@ -79,6 +79,10 @@ public class NeeoConstants {
     public static final String FILENAME_DISCOVEREDBRAINS = OpenHAB.getUserDataFolder() + File.separator + "neeo"
             + File.separator + "discoveredbrains.json";
 
+    /** The file with the highest driver version used per thing, kept when a device definition is deleted */
+    public static final String FILENAME_DRIVERVERSIONS = OpenHAB.getUserDataFolder() + File.separator + "neeo"
+            + File.separator + "driverversions.json";
+
     /** The search threshold value */
     public static final double SEARCH_MATCHFACTOR = 0.5;
 

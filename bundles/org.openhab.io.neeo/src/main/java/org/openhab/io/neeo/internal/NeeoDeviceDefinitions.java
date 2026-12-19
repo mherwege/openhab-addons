@@ -69,7 +69,10 @@ public class NeeoDeviceDefinitions {
     private final boolean exposeNeeoBinding;
 
     /** The file we store definitions in */
-    private final File file = new File(NeeoConstants.FILENAME_DEVICEDEFINITIONS);
+    private final File file;
+
+    /** The highest driver version per thing, kept when a definition is deleted */
+    private final DriverVersions driverVersions;
 
     /**
      * Create the object based on the {@link ServiceContext} and will read the definitions from the {@link #file}
@@ -77,9 +80,24 @@ public class NeeoDeviceDefinitions {
      * @param context the non-null {@link ServiceContext}
      */
     NeeoDeviceDefinitions(ServiceContext context) {
+        this(context, new File(NeeoConstants.FILENAME_DEVICEDEFINITIONS),
+                new File(NeeoConstants.FILENAME_DRIVERVERSIONS));
+    }
+
+    /**
+     * Create the object based on the {@link ServiceContext} and will read the definitions and driver versions from
+     * the given files
+     *
+     * @param context the non-null {@link ServiceContext}
+     * @param file the non-null file holding the device definitions
+     * @param driverVersionsFile the non-null file holding the highest driver version per thing
+     */
+    NeeoDeviceDefinitions(ServiceContext context, File file, File driverVersionsFile) {
         Objects.requireNonNull(context, "context cannot be null");
 
         this.context = context;
+        this.file = file;
+        this.driverVersions = new DriverVersions(driverVersionsFile);
         this.converter = new OpenHabToDeviceConverter(context);
 
         exposeAll = context.isExposeAllThings();
@@ -94,9 +112,14 @@ public class NeeoDeviceDefinitions {
                 // devices can be null on an empty file regardless if Eclipse doesn't think so
                 final NeeoDevice[] devices = gson.fromJson(json, NeeoDevice[].class);
                 if (devices != null) {
+                    boolean versionsChanged = false;
                     for (NeeoDevice device : devices) {
                         // merge to get the latest
                         uidToDevice.put(device.getUid(), device);
+                        versionsChanged |= driverVersions.observe(device);
+                    }
+                    if (versionsChanged) {
+                        driverVersions.save();
                     }
                 }
             } catch (JsonParseException | UnsupportedOperationException e) {
@@ -139,15 +162,20 @@ public class NeeoDeviceDefinitions {
     }
 
     /**
-     * Adds/Replaces the specified device definition and then {@link #save()}
+     * Adds/Replaces the specified device definition and then {@link #save()}. The driver version is raised if it isn't
+     * higher than any driver version stored before for the same thing.
      *
      * @param device the non-null device definition
+     * @return the stored device definition, with its possibly raised driver version
      */
-    public void put(NeeoDevice device) {
+    public NeeoDevice put(NeeoDevice device) {
         Objects.requireNonNull(device, "device cannot be null");
 
-        uidToDevice.put(device.getUid(), device);
+        // the driver version must go up, also when the definition was deleted before, or the brain ignores changes
+        final NeeoDevice stored = driverVersions.update(device);
+        uidToDevice.put(stored.getUid(), stored);
         save();
+        return stored;
     }
 
     /**
@@ -270,7 +298,8 @@ public class NeeoDeviceDefinitions {
                 logger.debug("Unknown thing uid {}", uid);
                 return null;
             } else {
-                return converter.convert(thing);
+                final NeeoDevice converted = converter.convert(thing);
+                return converted == null ? null : driverVersions.apply(converted);
             }
         } else {
             return device;
@@ -305,7 +334,7 @@ public class NeeoDeviceDefinitions {
             if (!uidToDevice.containsKey(new NeeoThingUID(thing.getUID()))) {
                 final NeeoDevice device = converter.convert(thing);
                 if (device != null) {
-                    devices.add(device);
+                    devices.add(driverVersions.apply(device));
                 }
             }
         }
