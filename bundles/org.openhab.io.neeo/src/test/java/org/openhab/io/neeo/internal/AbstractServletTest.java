@@ -38,8 +38,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Tests that {@link AbstractServlet#doPost} logs the post body at DEBUG and still hands the full body to the service,
- * and passes the original request to the service when DEBUG is off.
+ * Tests the routing done by {@link AbstractServlet}, and that doPost logs the post body at DEBUG and still hands the
+ * full body to the service, and passes the original request to the service when DEBUG is off.
  *
  * @author Mark Herwege - Initial contribution
  */
@@ -55,6 +55,7 @@ public class AbstractServletTest {
         @Nullable
         HttpServletRequest request;
         boolean useStream;
+        boolean invalid;
 
         @Override
         public boolean canHandleRoute(String[] paths) {
@@ -63,6 +64,9 @@ public class AbstractServletTest {
 
         @Override
         public void handleGet(HttpServletRequest req, String[] paths, HttpServletResponse resp) {
+            if (invalid) {
+                throw new IllegalArgumentException("invalid");
+            }
         }
 
         @Override
@@ -97,7 +101,7 @@ public class AbstractServletTest {
     private final Logger servletLogger = (Logger) LoggerFactory.getLogger(AbstractServlet.class);
     private final ListAppender<ILoggingEvent> logged = new ListAppender<>();
 
-    private static HttpServletRequest request(String pathInfo, String body) throws IOException {
+    private static HttpServletRequest request(@Nullable String pathInfo, String body) throws IOException {
         return TestRequests.request(pathInfo, body.getBytes(StandardCharsets.UTF_8), null);
     }
 
@@ -170,12 +174,42 @@ public class AbstractServletTest {
     }
 
     @Test
-    public void unknownRouteDoesNotReadBody() throws IOException, ServletException {
+    public void unknownRouteIsNotFoundAndDoesNotReadBody() throws IOException, ServletException {
         final HttpServletRequest req = request("/unknown/route", BODY);
+        final HttpServletResponse resp = mock(HttpServletResponse.class);
 
-        servlet.doPost(req, mock(HttpServletResponse.class));
+        servlet.doPost(req, resp);
 
+        verify(resp).sendError(HttpServletResponse.SC_NOT_FOUND);
         verify(req, never()).getInputStream();
         verify(req, never()).getReader();
+
+        final HttpServletResponse getResp = mock(HttpServletResponse.class);
+        servlet.doGet(request("/unknown/route", ""), getResp);
+        verify(getResp).sendError(HttpServletResponse.SC_NOT_FOUND);
+    }
+
+    @Test
+    public void emptyPathIsNotFound() throws IOException, ServletException {
+        final @Nullable String[] pathInfos = { null, "", "/", "//" };
+        for (String pathInfo : pathInfos) {
+            final HttpServletResponse getResp = mock(HttpServletResponse.class);
+            servlet.doGet(request(pathInfo, ""), getResp);
+            verify(getResp).sendError(HttpServletResponse.SC_NOT_FOUND);
+
+            final HttpServletResponse postResp = mock(HttpServletResponse.class);
+            servlet.doPost(request(pathInfo, BODY), postResp);
+            verify(postResp).sendError(HttpServletResponse.SC_NOT_FOUND);
+        }
+    }
+
+    @Test
+    public void invalidRequestIsBadRequest() throws IOException, ServletException {
+        service.invalid = true;
+        final HttpServletResponse resp = mock(HttpServletResponse.class);
+
+        servlet.doGet(request("/neeostatus/x", ""), resp);
+
+        verify(resp).sendError(HttpServletResponse.SC_BAD_REQUEST);
     }
 }

@@ -102,14 +102,19 @@ public class NeeoBrainSearchService extends DefaultServletService {
         Objects.requireNonNull(paths, "paths cannot be null");
         Objects.requireNonNull(resp, "resp cannot be null");
         if (paths.length < 2) {
-            throw new IllegalArgumentException("paths must have atleast 2 elements: " + String.join("", paths));
+            logger.debug("Invalid db request, missing search or device id: {}", String.join("/", paths));
+            resp.sendError(HttpServletResponse.SC_BAD_REQUEST);
+            return;
         }
 
         final String path = paths[1].toLowerCase();
 
         if ("search".equalsIgnoreCase(path)) {
             String queryString = req.getQueryString();
-            if (queryString != null) {
+            if (queryString == null || queryString.isEmpty()) {
+                logger.debug("Invalid db search request, missing search term");
+                resp.sendError(HttpServletResponse.SC_BAD_REQUEST);
+            } else {
                 doSearch(queryString, resp);
             }
         } else if ("adapterdefinition".equalsIgnoreCase(path) && paths.length >= 3) {
@@ -150,6 +155,9 @@ public class NeeoBrainSearchService extends DefaultServletService {
             final String itemStr = gson.toJson(ja);
             logger.debug("Search '{}', response: {}", search, itemStr);
             NeeoUtil.write(resp, itemStr);
+        } else {
+            logger.debug("Invalid db search request, missing search term: {}", queryString);
+            resp.sendError(HttpServletResponse.SC_BAD_REQUEST);
         }
     }
 

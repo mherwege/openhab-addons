@@ -98,7 +98,8 @@ public abstract class AbstractServlet extends HttpServlet implements AutoCloseab
     }
 
     /**
-     * Handles the get by routing it to the appropriate {@link ServletService} or logging it if no route found
+     * Handles the get by routing it to the appropriate {@link ServletService} or responding with a 404 if no route
+     * found
      */
     @Override
     protected void doGet(@Nullable HttpServletRequest req, @Nullable HttpServletResponse resp)
@@ -110,25 +111,12 @@ public abstract class AbstractServlet extends HttpServlet implements AutoCloseab
             logger.debug("doGet: {}", getFullURL(req));
         }
 
-        final String pathInfo = NeeoUtil.decodeURIComponent(req.getPathInfo());
-
-        // invalid path - probably someone typed the path in manually
-        if (pathInfo.isEmpty()) {
-            return;
-        }
-
-        final String[] paths = StringUtils.split(pathInfo.startsWith("/") ? pathInfo.substring(1) : pathInfo, "/");
-        final ServletService service = getService(paths);
-
-        if (service == null) {
-            logger.debug("Unknown/unhandled route: {}", pathInfo);
-        } else {
-            service.handleGet(req, paths, resp);
-        }
+        route(req, resp, false);
     }
 
     /**
-     * Handles the post by routing it to the appropriate {@link ServletService} or logging it if no route found
+     * Handles the post by routing it to the appropriate {@link ServletService} or responding with a 404 if no route
+     * found
      */
     @Override
     protected void doPost(@Nullable HttpServletRequest req, @Nullable HttpServletResponse resp)
@@ -136,25 +124,49 @@ public abstract class AbstractServlet extends HttpServlet implements AutoCloseab
         Objects.requireNonNull(req, "req cannot be null");
         Objects.requireNonNull(resp, "resp cannot be null");
 
+        route(req, resp, true);
+    }
+
+    /**
+     * Routes the request to the {@link ServletService} that can handle its path. Responds with a 404 for an empty or
+     * unknown path and with a 400 when the service rejects the request as invalid.
+     *
+     * @param req the request
+     * @param resp the response
+     * @param post true for a post, false for a get
+     * @throws IOException if an IO exception occurs
+     */
+    private void route(HttpServletRequest req, HttpServletResponse resp, boolean post) throws IOException {
         final String pathInfo = NeeoUtil.decodeURIComponent(req.getPathInfo());
         final String[] paths = StringUtils.split(pathInfo.startsWith("/") ? pathInfo.substring(1) : pathInfo, "/");
-        final ServletService service = getService(paths);
 
+        // empty path - probably someone typed the path in manually
+        final ServletService service = paths.length == 0 ? null : getService(paths);
         if (service == null) {
-            logger.debug("Unknown/unhandled route: {}", pathInfo);
+            logger.debug("Unknown/unhandled route: '{}'", pathInfo);
+            resp.sendError(HttpServletResponse.SC_NOT_FOUND);
             return;
         }
 
-        if (logger.isDebugEnabled()) {
-            // capture the start of the body while the service reads it, so its decoding is not changed by logging
-            final BodyCaptureRequest captureReq = new BodyCaptureRequest(req, MAX_LOGGED_BODY_SIZE);
-            try {
-                service.handlePost(captureReq, paths, resp);
-            } finally {
-                logger.debug("doPost: {} with {}", getFullURL(req), captureReq.getCapturedBody());
+        try {
+            if (!post) {
+                service.handleGet(req, paths, resp);
+            } else if (logger.isDebugEnabled()) {
+                // capture the start of the body while the service reads it, so its decoding is not changed by logging
+                final BodyCaptureRequest captureReq = new BodyCaptureRequest(req, MAX_LOGGED_BODY_SIZE);
+                try {
+                    service.handlePost(captureReq, paths, resp);
+                } finally {
+                    logger.debug("doPost: {} with {}", getFullURL(req), captureReq.getCapturedBody());
+                }
+            } else {
+                service.handlePost(req, paths, resp);
             }
-        } else {
-            service.handlePost(req, paths, resp);
+        } catch (IllegalArgumentException e) {
+            logger.debug("Invalid request for route '{}': {}", pathInfo, e.getMessage());
+            if (!resp.isCommitted()) {
+                resp.sendError(HttpServletResponse.SC_BAD_REQUEST);
+            }
         }
     }
 
