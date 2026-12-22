@@ -41,7 +41,7 @@ public class VolumioService {
 
     private final Socket socket;
 
-    private boolean connected;
+    private volatile boolean connected;
 
     public VolumioService(String protocol, String hostname, int port, int timeout)
             throws URISyntaxException, UnknownHostException {
@@ -88,10 +88,9 @@ public class VolumioService {
         socket.connect();
     }
 
-    public void disconnect() {
-        socket.disconnect();
-    }
-
+    /**
+     * Disconnect and stop sending events. The service can't be used anymore after this.
+     */
     public void close() {
         socket.off();
         socket.close();

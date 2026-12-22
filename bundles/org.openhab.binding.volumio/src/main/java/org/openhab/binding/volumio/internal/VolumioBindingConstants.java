@@ -37,7 +37,6 @@ public class VolumioBindingConstants {
     public static final String CHANNEL_ALBUM = "album";
     public static final String CHANNEL_VOLUME = "volume";
     public static final String CHANNEL_PLAYER = "player";
-    public static final String CHANNEL_COVER_ART = "album-art";
     public static final String CHANNEL_TRACK_TYPE = "track-type";
     public static final String CHANNEL_PLAY_RADIO_STREAM = "play-radiostream";
     public static final String CHANNEL_PLAY_PLAYLIST = "play-playlist";

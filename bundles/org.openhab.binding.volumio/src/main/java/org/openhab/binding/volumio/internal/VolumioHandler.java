@@ -14,17 +14,17 @@ package org.openhab.binding.volumio.internal;
 
 import java.math.BigDecimal;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
+import java.util.Map;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
-import org.json.JSONException;
 import org.json.JSONObject;
 import org.openhab.binding.volumio.internal.action.VolumioActions;
-import org.openhab.binding.volumio.internal.mapping.VolumioData;
 import org.openhab.binding.volumio.internal.mapping.VolumioEvents;
 import org.openhab.binding.volumio.internal.mapping.VolumioServiceTypes;
+import org.openhab.binding.volumio.internal.mapping.VolumioState;
 import org.openhab.core.library.types.NextPreviousType;
 import org.openhab.core.library.types.OnOffType;
 import org.openhab.core.library.types.PercentType;
@@ -40,6 +40,7 @@ import org.openhab.core.thing.binding.BaseThingHandler;
 import org.openhab.core.thing.binding.ThingHandlerService;
 import org.openhab.core.types.Command;
 import org.openhab.core.types.RefreshType;
+import org.openhab.core.types.State;
 import org.openhab.core.types.UnDefType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -60,9 +61,20 @@ public class VolumioHandler extends BaseThingHandler {
 
     private final Logger logger = LoggerFactory.getLogger(VolumioHandler.class);
 
-    private @Nullable VolumioService volumio;
+    /**
+     * Guards all state below, and is held while updating the channels: events of Volumio, commands and the framework all
+     * use their own threads, and an update must not overtake a newer one.
+     */
+    private final Object lock = new Object();
 
-    private final VolumioData state = new VolumioData();
+    /** The current connection, null when disposed. Events from any other connection are ignored. */
+    private volatile @Nullable VolumioService volumio;
+
+    /** The last state received */
+    private @Nullable VolumioState state;
+
+    /** The state last sent to each channel */
+    private final Map<String, State> channelStates = new HashMap<>();
 
     public VolumioHandler(Thing thing) {
         super(thing);
@@ -70,6 +82,11 @@ public class VolumioHandler extends BaseThingHandler {
 
     @Override
     public void handleCommand(ChannelUID channelUID, Command command) {
+        if (command instanceof RefreshType) {
+            refreshChannel(channelUID.getId());
+            return;
+        }
+
         VolumioService volumioLocal = volumio;
 
         if (volumioLocal == null) {
@@ -78,6 +95,11 @@ public class VolumioHandler extends BaseThingHandler {
                         "Volumio service was not yet initialized, cannot handle command.");
             }
             return;
+        }
+
+        // the item may have taken over the command already, so always confirm or correct it with the next state
+        synchronized (lock) {
+            channelStates.remove(channelUID.getId());
         }
 
         try {
@@ -145,24 +167,14 @@ public class VolumioHandler extends BaseThingHandler {
                         volumioLocal.setRepeat(enableRepeat);
                     }
                     break;
-                case "REFRESH":
-                    logger.debug("Called Refresh");
-                    volumioLocal.getState();
-                    break;
                 case VolumioBindingConstants.CHANNEL_SYSTEM_COMMAND:
                     if (command instanceof StringType) {
                         sendSystemCommand(command);
-                        updateState(VolumioBindingConstants.CHANNEL_SYSTEM_COMMAND, UnDefType.UNDEF);
-                    } else if (RefreshType.REFRESH == command) {
-                        updateState(VolumioBindingConstants.CHANNEL_SYSTEM_COMMAND, UnDefType.UNDEF);
                     }
                     break;
                 case VolumioBindingConstants.CHANNEL_STOP:
                     if (command instanceof StringType) {
                         handleStopCommand(command);
-                        updateState(VolumioBindingConstants.CHANNEL_STOP, UnDefType.UNDEF);
-                    } else if (RefreshType.REFRESH == command) {
-                        updateState(VolumioBindingConstants.CHANNEL_STOP, UnDefType.UNDEF);
                     }
                     break;
                 default:
@@ -237,8 +249,6 @@ public class VolumioHandler extends BaseThingHandler {
         if (command instanceof StringType) {
             volumioLocal.sendSystemCommand(command.toString());
             updateState(VolumioBindingConstants.CHANNEL_SYSTEM_COMMAND, UnDefType.UNDEF);
-        } else if (command.equals(RefreshType.REFRESH)) {
-            updateState(VolumioBindingConstants.CHANNEL_SYSTEM_COMMAND, UnDefType.UNDEF);
         }
     }
 
@@ -264,8 +274,6 @@ public class VolumioHandler extends BaseThingHandler {
 
         if (command instanceof PercentType commandAsPercentType) {
             volumioLocal.setVolume(commandAsPercentType);
-        } else if (command instanceof RefreshType) {
-            volumioLocal.getState();
         } else {
             logger.error("Command is not handled");
         }
@@ -284,8 +292,6 @@ public class VolumioHandler extends BaseThingHandler {
 
         if (command instanceof StringType) {
             volumioLocal.stop();
-            updateState(VolumioBindingConstants.CHANNEL_STOP, UnDefType.UNDEF);
-        } else if (command.equals(RefreshType.REFRESH)) {
             updateState(VolumioBindingConstants.CHANNEL_STOP, UnDefType.UNDEF);
         }
     }
@@ -325,8 +331,6 @@ public class VolumioHandler extends BaseThingHandler {
                     logger.warn("Not implemented yet");
                     break;
             }
-        } else if (command instanceof RefreshType) {
-            volumioLocal.getState();
         } else {
             logger.error("Command is not handled: {}", command);
         }
@@ -338,19 +342,10 @@ public class VolumioHandler extends BaseThingHandler {
      * - EVENT_DISCONNECT - Connection was disconnected
      * - PUSH.STATE -
      */
-    private void bindDefaultListener() {
-        VolumioService volumioLocal = volumio;
-
-        if (volumioLocal == null) {
-            if (ThingStatus.ONLINE.equals(getThing().getStatus())) {
-                updateStatus(ThingStatusDetail.COMMUNICATION_ERROR, "Volumio service was not yet initialized.");
-            }
-            return;
-        }
-
-        volumioLocal.on(Socket.EVENT_CONNECT, connectListener());
-        volumioLocal.on(Socket.EVENT_DISCONNECT, disconnectListener());
-        volumioLocal.on(VolumioEvents.PUSH_STATE, pushStateListener());
+    private void bindDefaultListener(VolumioService service) {
+        service.on(Socket.EVENT_CONNECT, arg -> onConnect(service));
+        service.on(Socket.EVENT_DISCONNECT, arg -> onDisconnect(service));
+        service.on(VolumioEvents.PUSH_STATE, data -> onPushState(service, data));
     }
 
     /**
@@ -374,10 +369,14 @@ public class VolumioHandler extends BaseThingHandler {
             logger.debug("Trying to connect to Volumio on {}://{}:{}", protocol, hostname, port);
             try {
                 VolumioService volumioLocal = new VolumioService(protocol, hostname, port, timeout);
-                volumio = volumioLocal;
-                clearChannels();
-                bindDefaultListener();
-                updateStatus(ThingStatus.OFFLINE);
+                synchronized (lock) {
+                    volumio = volumioLocal;
+                    state = null;
+                    channelStates.clear();
+                    clearChannels();
+                    updateStatus(ThingStatus.OFFLINE);
+                }
+                bindDefaultListener(volumioLocal);
                 volumioLocal.connect();
             } catch (Exception e) {
                 updateStatus(ThingStatusDetail.COMMUNICATION_ERROR, e.getMessage());
@@ -387,82 +386,74 @@ public class VolumioHandler extends BaseThingHandler {
 
     @Override
     public void dispose() {
-        VolumioService volumioLocal = volumio;
+        VolumioService volumioLocal;
+        synchronized (lock) {
+            volumioLocal = volumio;
+            volumio = null;
+        }
         if (volumioLocal != null) {
-            scheduler.schedule(() -> {
-                if (volumioLocal.isConnected()) {
-                    logger.warn("Timeout during disconnect event");
-                } else {
-                    volumioLocal.close();
-                }
-                clearChannels();
-            }, 30, TimeUnit.SECONDS);
-
-            volumioLocal.disconnect();
+            volumioLocal.close();
         }
     }
 
-    /** Listener **/
-
-    /**
-     * As soon as the Connect Listener is executed
-     * the ThingStatus is set to ONLINE.
-     */
-    private Emitter.Listener connectListener() {
-        return arg -> updateStatus(ThingStatus.ONLINE);
-    }
-
-    /**
-     * As soon as the Disconnect Listener is executed
-     * the ThingStatus is set to OFFLINE.
-     */
-    private Emitter.Listener disconnectListener() {
-        return arg0 -> updateStatus(ThingStatusDetail.COMMUNICATION_ERROR);
-    }
-
-    /**
-     * On received a pushState Event, the ThingChannels are
-     * updated if there is a change and they are linked.
-     */
-    private Emitter.Listener pushStateListener() {
-        return data -> {
-            try {
-                JSONObject jsonObject = (JSONObject) data[0];
-                logger.debug("{}", jsonObject.toString());
-                state.update(jsonObject);
-                if (isLinked(VolumioBindingConstants.CHANNEL_TITLE) && state.isTitleDirty()) {
-                    updateState(VolumioBindingConstants.CHANNEL_TITLE, state.getTitle());
-                }
-                if (isLinked(VolumioBindingConstants.CHANNEL_ARTIST) && state.isArtistDirty()) {
-                    updateState(VolumioBindingConstants.CHANNEL_ARTIST, state.getArtist());
-                }
-                if (isLinked(VolumioBindingConstants.CHANNEL_ALBUM) && state.isAlbumDirty()) {
-                    updateState(VolumioBindingConstants.CHANNEL_ALBUM, state.getAlbum());
-                }
-                if (isLinked(VolumioBindingConstants.CHANNEL_VOLUME) && state.isVolumeDirty()) {
-                    updateState(VolumioBindingConstants.CHANNEL_VOLUME, state.getVolume());
-                }
-                if (isLinked(VolumioBindingConstants.CHANNEL_PLAYER) && state.isStateDirty()) {
-                    updateState(VolumioBindingConstants.CHANNEL_PLAYER, state.getState());
-                }
-                if (isLinked(VolumioBindingConstants.CHANNEL_TRACK_TYPE) && state.isTrackTypeDirty()) {
-                    updateState(VolumioBindingConstants.CHANNEL_TRACK_TYPE, state.getTrackType());
-                }
-
-                if (isLinked(VolumioBindingConstants.CHANNEL_PLAY_RANDOM) && state.isRandomDirty()) {
-                    updateState(VolumioBindingConstants.CHANNEL_PLAY_RANDOM, state.getRandom());
-                }
-                if (isLinked(VolumioBindingConstants.CHANNEL_PLAY_REPEAT) && state.isRepeatDirty()) {
-                    updateState(VolumioBindingConstants.CHANNEL_PLAY_REPEAT, state.getRepeat());
-                }
-                /**
-                 * if (isLinked(CHANNEL_COVER_ART) && state.isCoverArtDirty()) {
-                 * updateState(CHANNEL_COVER_ART, state.getCoverArt());
-                 * }
-                 */
-            } catch (JSONException e) {
-                logger.error("Could not refresh channel: {}", e.getMessage());
+    private void onConnect(VolumioService service) {
+        synchronized (lock) {
+            if (service != volumio) {
+                return;
             }
-        };
+            updateStatus(ThingStatus.ONLINE);
+        }
+        service.getState();
+    }
+
+    private void onDisconnect(VolumioService service) {
+        synchronized (lock) {
+            if (service == volumio) {
+                updateStatus(ThingStatusDetail.COMMUNICATION_ERROR);
+            }
+        }
+    }
+
+    private void onPushState(VolumioService service, Object... data) {
+        if (data.length == 0 || !(data[0] instanceof JSONObject json)) {
+            logger.debug("Received a state without data");
+            return;
+        }
+        logger.debug("{}", json);
+        VolumioState newState = VolumioState.from(json);
+        synchronized (lock) {
+            if (service == volumio) {
+                state = newState;
+                updateChannels(newState.getChannelStates());
+            }
+        }
+    }
+
+    /**
+     * Sends the last known state to a channel again
+     *
+     * @param channelId the channel
+     */
+    private void refreshChannel(String channelId) {
+        synchronized (lock) {
+            VolumioState currentState = state;
+            if (currentState != null) {
+                channelStates.remove(channelId);
+                updateChannels(currentState.getChannelStates());
+            }
+        }
+    }
+
+    /**
+     * Updates the channels that have changed. Only call this while holding the lock.
+     *
+     * @param newStates the states by channel id
+     */
+    private void updateChannels(Map<String, State> newStates) {
+        newStates.forEach((channelId, newState) -> {
+            if (!newState.equals(channelStates.put(channelId, newState))) {
+                updateState(channelId, newState);
+            }
+        });
     }
 }
