@@ -32,6 +32,7 @@ public class NeeoConstants {
     public static final ThingTypeUID BRIDGE_TYPE_BRAIN = new ThingTypeUID(BINDING_ID, "brain");
     public static final ThingTypeUID BRIDGE_TYPE_ROOM = new ThingTypeUID(BINDING_ID, "room");
     public static final ThingTypeUID THING_TYPE_DEVICE = new ThingTypeUID(BINDING_ID, "device");
+    public static final ThingTypeUID THING_TYPE_IR_DEVICE = new ThingTypeUID(BINDING_ID, "ir-device");
 
     /** The MDNS type for the NEEO brain */
     public static final String NEEO_MDNS_TYPE = "_neeo._tcp.local.";
@@ -43,6 +44,7 @@ public class NeeoConstants {
     public static final String CONFIG_DEVICEKEY = "deviceKey";
     public static final String CONFIG_ROOMKEY = "roomKey";
     public static final String CONFIG_EXCLUDE_THINGS = "excludeThings";
+    public static final String CONFIG_IR_CODE = "code";
 
     /** Brain channels */
     public static final String CHANNEL_BRAIN_FOWARDACTIONS = "forwardActions";
@@ -93,4 +95,5 @@ public class NeeoConstants {
     public static final String STOP_SCENARIO = PROJECTS_HOME + "/rooms/{roomkey}/scenarios/{scenariokey}/poweroff";
     public static final String TRIGGER_MACRO = PROJECTS_HOME
             + "/rooms/{roomkey}/devices/{devicekey}/macros/{macrokey}/trigger";
+    public static final String SEND_IR = "/irblaster/send_ir?code={code}";
 }

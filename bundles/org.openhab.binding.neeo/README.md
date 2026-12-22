@@ -58,6 +58,10 @@ Represents a Room on the NEEO Brain. Only rooms that have at least one device or
 
 Represents a Device within the NEEO Room.
 
+- Thing: NEEO IR Device.
+
+Represents a device that you control with your own IR codes, sent by the NEEO Brain.
+
 ## Discovery
 
 NEEO Brains will be automatically discovered if mDNS/bonjour/zeroconf is installed on the local machine:
@@ -172,6 +176,21 @@ The following are the configurations available to each of the bridges/things:
 |----------------------|---------|----------|---------|----------------------------------------------------------------------------------------------------------------|
 | deviceKey            | string  | Yes      | (None)  | The unique key identifying the Device on the NEEO Brain                                                        |
 
+### NEEO IR Device
+
+This Thing has no parameters, it only needs the NEEO Brain as its bridge.
+It is not discovered.
+Add a channel of the type `ir-button` for each button, with this parameter:
+
+| Name                 | Type    | Required | Default | Description                                                                                                    |
+|----------------------|---------|----------|---------|----------------------------------------------------------------------------------------------------------------|
+| code                 | string  | Yes      | (None)  | The IR code to send                                                                                            |
+
+The code can have one of these formats:
+
+- Global Caché `sendir`, such as `sendir,1:1,1,38000,1,1,342,171,21,64,21,3800`.
+- Learned Pronto, in hexadecimal words, starting with `0000`.
+
 ## Channels
 
 ### NEEO Brain
@@ -252,6 +271,20 @@ Each Device will have a single group (Macros) and that group will contain one or
 |--------------------|------------|--------------|----------------------------------------------------------------------------------------- |
 | (macro key)        | RW         | Switch       | Send ON to trigger Macro, resets to false afterwards                                     |
 
+### NEEO IR Device
+
+| Channel Type ID    | Read/Write | Item Type    | Description                                                                              |
+|--------------------|------------|--------------|------------------------------------------------------------------------------------------|
+| ir-button          | W          | Switch       | Send ON to send the IR code                                                              |
+
+## Thing Actions
+
+The NEEO Brain has the action `sendIr(code)` to send an IR code from a rule, in the same formats as for the NEEO IR Device:
+
+```java
+getActions("neeo", "neeo:brain:home").sendIr("sendir,1:1,1,38000,1,1,342,171,21,64,21,3800")
+```
+
 ## Full Example
 
 .things
@@ -260,6 +293,10 @@ Each Device will have a single group (Macros) and that group will contain one or
 neeo:brain:home                     [ ipAddress="192.168.1.24" ]
 neeo:room:attic   (neeo:brain:home) [ roomKey="6277847230179180544" ]
 neeo:device:tv    (neeo:room:attic) [ deviceKey="6343464057630097408" ]
+neeo:ir-device:radio (neeo:brain:home) {
+    Channels:
+        Type ir-button : power "Power" [ code="sendir,1:1,1,38000,1,1,342,171,21,64,21,3800" ]
+}
 ```
 
 .items
@@ -271,6 +308,7 @@ Switch Attic_RecipeStatus        "Running"              { channel="neeo:room-627
 String Attic_ScenarioName        "Scenario Name [%s]"   { channel="neeo:room-6277847230179180544:attic:room:scenario#name-6277847545657950208" }
 Switch Attic_ScenarioStatus      "Running"              { channel="neeo:room-6277847230179180544:attic:room:scenario#status-6277847545657950208" }
 Switch Attic_TvInput1            "Input1"               { channel="neeo:device:tv:macros#status-6343464057651068928" }
+Switch Radio_Power               "Radio Power"          { channel="neeo:ir-device:radio:power" }
 ```
 
 .sitemap

@@ -53,6 +53,9 @@ public class NeeoBrainApi implements AutoCloseable {
 
     private final HttpClient httpClient;
 
+    /** Makes sure the brain gets the IR codes one by one */
+    private final Object irLock = new Object();
+
     /** The IP address of the neeo brain */
     private final NeeoUrlBuilder urlBuilder;
 
@@ -202,6 +205,24 @@ public class NeeoBrainApi implements AutoCloseable {
         }
 
         return Objects.requireNonNull(gson.fromJson(resp.getContent(), ExecuteResult.class));
+    }
+
+    /**
+     * Sends an IR code
+     *
+     * @param code the code in sendir format
+     * @throws IOException if the brain did not accept the code
+     */
+    public void sendIr(String code) throws IOException {
+        final String url = urlBuilder.append(NeeoConstants.SEND_IR).sub("code", code).toString();
+
+        final HttpResponse resp;
+        synchronized (irLock) {
+            resp = request.get().sendGetCommand(url);
+        }
+        if (resp.getHttpCode() != HttpStatus.OK_200) {
+            throw resp.createException();
+        }
     }
 
     /**

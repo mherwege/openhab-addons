@@ -95,6 +95,8 @@ public class NeeoHandlerFactory extends BaseThingHandlerFactory {
             return handler;
         } else if (thingTypeUID.equals(NeeoConstants.THING_TYPE_DEVICE)) {
             return new NeeoDeviceHandler(thing);
+        } else if (thingTypeUID.equals(NeeoConstants.THING_TYPE_IR_DEVICE)) {
+            return new NeeoIrDeviceHandler(thing);
         }
 
         return null;

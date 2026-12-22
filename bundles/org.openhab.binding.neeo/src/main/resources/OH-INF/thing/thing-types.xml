@@ -86,6 +86,26 @@
 			</parameter>
 		</config-description>
 	</thing-type>
+	<thing-type id="ir-device" extensible="ir-button">
+		<supported-bridge-type-refs>
+			<bridge-type-ref id="brain"/>
+		</supported-bridge-type-refs>
+		<label>Neeo IR Device</label>
+		<description>A device controlled with your own IR codes, sent by the NEEO Brain. Add a channel for each button.</description>
+	</thing-type>
+	<!-- Channel types for the NEEO IR Device -->
+	<channel-type id="ir-button">
+		<item-type>Switch</item-type>
+		<label>IR Button</label>
+		<description>Send ON to send the IR code</description>
+		<autoUpdatePolicy>veto</autoUpdatePolicy>
+		<config-description>
+			<parameter name="code" type="text" required="true">
+				<label>IR Code</label>
+				<description>The IR code in sendir (Global Cache) or learned Pronto format</description>
+			</parameter>
+		</config-description>
+	</channel-type>
 	<!-- Channel types for the NEEO Brain -->
 	<channel-type id="brain-forwardactions">
 		<kind>trigger</kind>

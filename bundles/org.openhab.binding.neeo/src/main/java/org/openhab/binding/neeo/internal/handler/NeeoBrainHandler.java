@@ -19,8 +19,10 @@ import java.net.Socket;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Hashtable;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.Future;
@@ -37,6 +39,7 @@ import org.openhab.binding.neeo.internal.NeeoBrainApi;
 import org.openhab.binding.neeo.internal.NeeoBrainConfig;
 import org.openhab.binding.neeo.internal.NeeoConstants;
 import org.openhab.binding.neeo.internal.NeeoUtil;
+import org.openhab.binding.neeo.internal.action.NeeoBrainActions;
 import org.openhab.binding.neeo.internal.models.NeeoAction;
 import org.openhab.binding.neeo.internal.models.NeeoBrain;
 import org.openhab.core.net.NetworkAddressService;
@@ -46,6 +49,7 @@ import org.openhab.core.thing.Thing;
 import org.openhab.core.thing.ThingStatus;
 import org.openhab.core.thing.ThingStatusDetail;
 import org.openhab.core.thing.binding.BaseBridgeHandler;
+import org.openhab.core.thing.binding.ThingHandlerService;
 import org.openhab.core.types.Command;
 import org.ops4j.pax.web.service.http.HttpService;
 import org.ops4j.pax.web.service.http.NamespaceException;
@@ -273,6 +277,29 @@ public class NeeoBrainHandler extends BaseBridgeHandler {
         } finally {
             readerLock.unlock();
         }
+    }
+
+    /**
+     * Sends an IR code
+     *
+     * @param code the code in sendir format
+     */
+    public void sendIr(String code) {
+        final NeeoBrainApi api = getNeeoBrainApi();
+        if (api == null) {
+            logger.debug("Not connected to the brain, IR code is not sent");
+            return;
+        }
+        try {
+            api.sendIr(code);
+        } catch (IOException e) {
+            logger.warn("Could not send IR code: {}", e.getMessage());
+        }
+    }
+
+    @Override
+    public Collection<Class<? extends ThingHandlerService>> getServices() {
+        return List.of(NeeoBrainActions.class);
     }
 
     /**
