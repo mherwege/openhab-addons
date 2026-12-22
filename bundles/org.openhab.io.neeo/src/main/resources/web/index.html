@@ -177,7 +177,7 @@
                         <legend>Properties</legend>
                         <div class="props">
                             <label for="driverVersion">Driver Version</label>
-                            <input type='number' id="driverVersion" ng-model='$ctrl.props.driverVersion' placeholder='{{$ctrl.props.name}}'>
+                            <input type='number' id="driverVersion" ng-model='$ctrl.props.driverVersion' min="0" step="1">
                             <span>(1 is added when saved)</span>
                         </div>
                         <div class="props">

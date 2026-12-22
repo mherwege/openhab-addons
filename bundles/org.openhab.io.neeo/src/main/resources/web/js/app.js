@@ -810,6 +810,10 @@ function neeoController($scope, $http, $timeout, $window, orderBy, $uibModal, _)
           });
         
         modalInstance.result.then(function (props) {
+            // empty when cleared or not a valid number, keep the current version then
+            if (Number.isInteger(props.driverVersion)) {
+                device.driverVersion = props.driverVersion;
+            }
             device.specificName = props.specificName;
             device.iconName = props.iconName;
             device.timing.standbyCommandDelay = props.timing.standbyCommandDelay;
@@ -1211,6 +1215,7 @@ angular.module('ui.bootstrap').controller('AdvanceProperties', function ($scope,
     
     $ctrl.props = {
         name: device.name,
+        driverVersion: device.driverVersion,
         specificName: device.specificName,
         iconName: device.iconName,
         timing: {
