@@ -120,6 +120,9 @@
                         </p>
                         <p ng-if="$ctrl.source === 'transformation'">
                             <input name="transformation" size="60" ng-model="$ctrl.transformation" placeholder="JS(script.js?argument=value)" required>
+                            <button type="button" class="btn btn-xs" uib-tooltip="Script template" ng-click="$ctrl.showScriptTemplate()">
+                                <i class="fas fa-code" aria-hidden="true"></i>
+                            </button>
                             <span class="error" ng-show="overallForm.transformation.$invalid">A transformation is required</span>
                         </p>
                         <p ng-if="$ctrl.source === 'options'">

@@ -1271,7 +1271,7 @@ angular.module('ui.bootstrap').controller('ShowLog', function ($scope, $sce, $ui
     };
   });
 
-angular.module('ui.bootstrap').controller('ListItems', function ($scope, $uibModalInstance, channel) {
+angular.module('ui.bootstrap').controller('ListItems', function ($scope, $http, $uibModal, $uibModalInstance, channel) {
     var $ctrl = this;
     
     $ctrl.items = channel.listItems == undefined ? [] : _.cloneDeep(channel.listItems);
@@ -1287,6 +1287,48 @@ angular.module('ui.bootstrap').controller('ListItems', function ($scope, $uibMod
         $ctrl.items.splice(idx, 1);
     }
     
+    // the file named in the transformation, or one named after the list
+    $ctrl.getScriptName = function() {
+        var match = /^\s*JS\(\s*([^|?:)]+\.js)\s*[?)]/i.exec($ctrl.transformation || '');
+        if (match !== null) {
+            return match[1].split('/').pop();
+        }
+        return ((channel.label || channel.itemName || '').replace(/\W+/g, '_') || 'list') + '.js';
+    }
+
+    $ctrl.showScriptTemplate = function() {
+        $http.get("templates/list.js")
+        .then(function(response) {
+            var fileName = $ctrl.getScriptName();
+            var id = fileName.replace(/\.js$/i, '').replace(/\W+/g, '_');
+            openTemplate($uibModal, {
+                title: 'Script for a list',
+                variants: [
+                    {
+                        name: 'Transformation in the UI',
+                        hint: 'Create a new transformation of type js in the settings of the openHAB UI and paste this code. '
+                                + 'With the ID ' + id + ', the transformation to enter for the list is JS(config:js:' + id + ').',
+                        code: response.data
+                    },
+                    {
+                        name: 'Script file',
+                        hint: 'Put this file in the folder transform of your openHAB configuration. '
+                                + 'The transformation to enter for the list is JS(' + fileName + ').',
+                        code: response.data,
+                        fileName: fileName
+                    }
+                ],
+                onDownload: function() {
+                    if (!$ctrl.transformation) {
+                        $ctrl.transformation = 'JS(' + fileName + ')';
+                    }
+                }
+            });
+        }, function(response) {
+            $.jGrowl(response.status + " " + response.statusText, {theme : 'jgrowl-error'});
+        })
+    }
+
     $ctrl.ok = function () {
       $uibModalInstance.close({
           items: $ctrl.items,

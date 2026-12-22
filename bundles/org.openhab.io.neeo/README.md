@@ -191,11 +191,24 @@ The identifiers are strings of your choice, they come back unchanged in the next
 Always return the complete list, it is split in pages for the remote.
 If the transformation fails, a warning is logged and the remote shows no list.
 
+You can use the code icon ("Script template") next to the transformation to get a script to start from.
+It needs the JavaScript Scripting add-on, and can be used in two ways:
+
+- Transformation in the UI: copy the code and paste it in a new transformation of type `js` in the settings of the UI.
+  Enter the transformation as `JS(config:js:<ID>)`, with the ID you gave it.
+- Script file: download the file and put it in the `transform` folder of your openHAB configuration.
+  If you didn't enter a transformation yet, it is filled in for you.
+
+Add your own entries and actions.
+The same script is used for all requests, so declare everything inside the function, like in this example:
+
 ```javascript
 (function (input) {
+  const { items } = require('openhab');
+
   const request = JSON.parse(input);
   if (request.action) {
-    items.Scene.sendCommand(request.action);
+    items.getItem('Scene').sendCommand(request.action);
     return '';
   }
   if (request.browse === 'evening') {
