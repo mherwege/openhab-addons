@@ -120,9 +120,8 @@ public class VolumioBrowser {
         if (isSearchResult || !selected.equals(container)) {
             return container;
         }
-        VolumioEntry parent = parents.peek();
-        if (parent != null) {
-            return parent;
+        if (!parents.isEmpty()) {
+            return parents.element();
         }
         return previousUri.isEmpty() || previousUri.equals(container.uri()) ? VolumioEntry.ROOT : find(previousUri);
     }

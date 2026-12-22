@@ -59,7 +59,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import io.socket.client.Socket;
-import io.socket.emitter.Emitter;
 
 /**
  * The {@link VolumioHandler} is responsible for handling commands, which are
@@ -654,7 +653,7 @@ public class VolumioHandler extends BaseThingHandler {
 
     private void onConnect(VolumioService service) {
         synchronized (lock) {
-            if (service != volumio) {
+            if (!service.equals(volumio)) {
                 return;
             }
             updateStatus(ThingStatus.ONLINE);
@@ -667,7 +666,7 @@ public class VolumioHandler extends BaseThingHandler {
 
     private void onDisconnect(VolumioService service) {
         synchronized (lock) {
-            if (service == volumio) {
+            if (service.equals(volumio)) {
                 updatePositionJob(false);
                 updateStatus(ThingStatusDetail.COMMUNICATION_ERROR);
             }
@@ -682,7 +681,7 @@ public class VolumioHandler extends BaseThingHandler {
         logger.debug("{}", json);
         long now = System.nanoTime();
         synchronized (lock) {
-            if (service == volumio) {
+            if (service.equals(volumio)) {
                 VolumioState newState = VolumioState.from(json, baseUrl, now);
                 state = newState;
                 // this includes the URL of the cover, it doesn't wait for the download
@@ -774,11 +773,11 @@ public class VolumioHandler extends BaseThingHandler {
         while (true) {
             Runnable job;
             synchronized (lock) {
-                job = browseJobs.poll();
-                if (job == null) {
+                if (browseJobs.isEmpty()) {
                     isBrowsing = false;
                     return;
                 }
+                job = browseJobs.remove();
             }
             try {
                 job.run();
@@ -791,7 +790,7 @@ public class VolumioHandler extends BaseThingHandler {
     private void browse(VolumioService service, String target) {
         VolumioEntry entry;
         synchronized (lock) {
-            if (service != volumio) {
+            if (!service.equals(volumio)) {
                 return;
             }
             entry = browser.find(target);
@@ -809,7 +808,7 @@ public class VolumioHandler extends BaseThingHandler {
             logger.warn("Could not browse {}: {}", entry.uri(), e.getMessage());
         }
         synchronized (lock) {
-            if (service == volumio) {
+            if (service.equals(volumio)) {
                 if (result != null) {
                     browser.open(entry, result);
                 } else {
@@ -827,14 +826,14 @@ public class VolumioHandler extends BaseThingHandler {
         } catch (IOException e) {
             logger.warn("Could not search {}: {}", query, e.getMessage());
             synchronized (lock) {
-                if (service == volumio) {
+                if (service.equals(volumio)) {
                     browser.setFailed();
                 }
             }
             return;
         }
         synchronized (lock) {
-            if (service == volumio) {
+            if (service.equals(volumio)) {
                 browser.showSearchResult(result);
                 updateBrowseChannels();
             }
@@ -845,7 +844,7 @@ public class VolumioHandler extends BaseThingHandler {
         VolumioEntry entry = null;
         synchronized (lock) {
             entry = browser.getPlayable();
-            if (service != volumio || entry == null) {
+            if (!service.equals(volumio) || entry == null) {
                 logger.debug("Nothing selected for {}", action);
                 return;
             }
