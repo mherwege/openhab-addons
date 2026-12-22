@@ -30,8 +30,6 @@ import org.openhab.binding.neeo.internal.NeeoUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import jakarta.ws.rs.ProcessingException;
-
 /**
  * This class represents an HTTP session with a client
  *
@@ -102,9 +100,8 @@ public class HttpRequest implements AutoCloseable {
             request.timeout(10, TimeUnit.SECONDS);
             ContentResponse refreshResponse = request.send();
             return new HttpResponse(refreshResponse);
-            // IllegalArgumentException/ProcessingException catches issues with the URI being invalid
-            // as well
-        } catch (IOException | IllegalStateException | IllegalArgumentException | ProcessingException e) {
+            // IllegalArgumentException catches issues with the URI being invalid as well
+        } catch (IOException | IllegalStateException | IllegalArgumentException e) {
             return new HttpResponse(HttpStatus.SERVICE_UNAVAILABLE_503, e.getMessage());
         } catch (URISyntaxException e) {
             return new HttpResponse(HttpStatus.NOT_ACCEPTABLE_406, e.getMessage());

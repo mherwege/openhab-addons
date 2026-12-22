@@ -29,8 +29,6 @@ import org.openhab.io.neeo.internal.NeeoUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import jakarta.ws.rs.ProcessingException;
-
 /**
  * This class represents an HTTP session with a httpClient
  *
@@ -67,7 +65,7 @@ public class HttpRequest implements AutoCloseable {
             request.timeout(10, TimeUnit.SECONDS);
             ContentResponse refreshResponse = request.send();
             return new HttpResponse(refreshResponse);
-        } catch (IllegalStateException | ProcessingException e) {
+        } catch (IllegalStateException e) {
             String message = e.getMessage();
             return new HttpResponse(HttpStatus.SERVICE_UNAVAILABLE_503, message != null ? message : "");
         } catch (InterruptedException | TimeoutException | ExecutionException e) {
@@ -97,7 +95,7 @@ public class HttpRequest implements AutoCloseable {
             request.timeout(10, TimeUnit.SECONDS);
             ContentResponse refreshResponse = request.send();
             return new HttpResponse(refreshResponse);
-        } catch (IllegalStateException | ProcessingException e) {
+        } catch (IllegalStateException e) {
             String message = e.getMessage();
             return new HttpResponse(HttpStatus.SERVICE_UNAVAILABLE_503, message != null ? message : "");
         } catch (InterruptedException | TimeoutException | ExecutionException e) {

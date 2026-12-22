@@ -22,8 +22,6 @@ import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.eclipse.jetty.client.ContentResponse;
 
-import jakarta.ws.rs.core.Response;
-
 /**
  * This class represents an {@link HttpRequest} response
  *
@@ -45,7 +43,7 @@ public class HttpResponse {
     private final byte @Nullable [] contents;
 
     /**
-     * Instantiates a new http response from the {@link Response}.
+     * Instantiates a new http response from the {@link ContentResponse}.
      *
      * @param refreshResponse the non-null response
      * @throws IOException Signals that an I/O exception has occurred.
