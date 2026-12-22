@@ -228,7 +228,7 @@ The following action can then be performed:
 1. Press the REFRESH icon to refresh the mapping to the last saved state (discarding any pending changes).
 1. [openHAB things] Press the RESTORE icon to restore the mapping to its original content (discarding any pending changes).
 1. [Virtual things] Press the DELETE icon to delete the thing.
-1. [things with trigger channel(s)] Press the download icon ("Export rules template") to download an example .rules file for the triggers.
+1. [things with trigger channel(s)] Press the code icon ("Rules template") to get example rules for the triggers.
 1. [NON-ACCESSORIE/LIGHT] Specify device timings (see below).
 
 The list of device types is unknown, must match those that NEEO expects (such as "ACCESSORIE", "AUDIO", etc.), and you have the ability to enter the device type directly or select from a list of device types that have been discovered (although all may not be functional on the NEEO brain yet).
@@ -441,19 +441,29 @@ Pressing Cancel will simply dismiss the window without performing any action.
 
 Pressing the puzzle piece icon will add a new trigger channel to the associated thing.
 A trigger channel will appear as a button on the NEEO Brain (with the specified label) and when pressed, will create a trigger event (with the optional payload) to be consumed by a rule.
-You can use the download icon ("Export rules template") on the device to download an example .rules file with an empty rule for each trigger channel.
+You can use the code icon ("Rules template") on the device to get example rules in JavaScript for its trigger channels.
 The icon is only shown for devices with trigger channels, and can only be used when all changes are saved.
-Add your own actions to the rules and put the file in the `rules` folder of your openHAB configuration.
-The payload of the trigger is available as `receivedEvent`:
+The rules need the JavaScript Scripting add-on, and are available in two forms:
 
-```java
-rule "MyTrigger"
-when
-   Channel 'mqtt:topic:tv:MyTrigger' triggered
-then
-   val data = receivedEvent
-   // do something here with your data
-end
+- Rule in the UI: a single rule for all trigger channels.
+  Copy the code, create a new rule in the UI and paste it in the Code tab with YAML selected.
+- Script file: a rule for each trigger channel.
+  Download the file and put it in the `automation/js` folder of your openHAB configuration.
+
+Add your own actions to the rules.
+The payload of the trigger is available as `event.receivedEvent`:
+
+```javascript
+const { rules, triggers } = require('openhab');
+
+rules.JSRule({
+  name: 'TV MyTrigger',
+  triggers: [triggers.ChannelEventTrigger('mqtt:topic:tv:MyTrigger')],
+  execute: (event) => {
+    const payload = event.receivedEvent;
+    // do something here with the payload
+  }
+});
 ```
 
 ##### Example

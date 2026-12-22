@@ -269,20 +269,34 @@ function neeoController($scope, $http, $timeout, $window, orderBy, $uibModal, _)
         }
     }
     
-    ctrl.exportRules = function(device) {
+    ctrl.showRulesTemplate = function(device) {
         $http.post("neeostatus/exportrules", device.uid)
         .then(function(response) {
             if (response.data.success === false) {
                 $.jGrowl(response.data.message, {theme : 'jgrowl-error'});
-            } else {
-                var blob = new Blob([response.data], {type: "text/plain"});
-                saveAs(blob, device.name + ".rules");
+                return;
             }
+            openTemplate($uibModal, {
+                title: 'Rules for the triggers',
+                variants: [
+                    {
+                        name: 'Rule in the UI',
+                        hint: 'Create a new rule in the openHAB UI, open its Code tab, choose YAML and replace everything by this code.',
+                        code: response.data.uiRule
+                    },
+                    {
+                        name: 'Script file',
+                        hint: 'Put this file in the folder automation/js of your openHAB configuration.',
+                        code: response.data.file,
+                        fileName: device.name + '.js'
+                    }
+                ]
+            });
         }, function(response) {
             $.jGrowl(response.status + " " + response.statusText, {theme : 'jgrowl-error'});
         })
     }
-        
+
     ctrl.brainStatuses = [];
     ctrl.selectedBrainId = undefined;
 
@@ -1286,3 +1300,57 @@ angular.module('ui.bootstrap').controller('ListItems', function ($scope, $uibMod
         $uibModalInstance.dismiss('cancel');
       };
   });
+
+// opens a window with code to copy or download, for each of the variants in the template
+function openTemplate($uibModal, template) {
+    $uibModal.open({
+        ariaLabelledBy: 'codeTemplate-title',
+        ariaDescribedBy: 'codeTemplate-body',
+        templateUrl: 'codeTemplate.html',
+        controller: 'CodeTemplate',
+        controllerAs: '$ctrl',
+        size: 'lg',
+        resolve: {
+            template: function () {
+                return template;
+            }
+        }
+    }).result.then(function () {
+    }, function () {
+    });
+}
+
+angular.module('ui.bootstrap').controller('CodeTemplate', function ($document, $uibModalInstance, template) {
+    var $ctrl = this;
+
+    $ctrl.title = template.title;
+    $ctrl.variants = template.variants;
+    $ctrl.variant = template.variants[0];
+
+    $ctrl.select = function(variant) {
+        $ctrl.variant = variant;
+    }
+
+    $ctrl.copy = function() {
+        // the clipboard API of the browser is only available with https
+        var code = $document[0].getElementById('codeTemplate-code');
+        code.focus();
+        code.select();
+        if ($document[0].execCommand('copy')) {
+            $.jGrowl('Copied');
+        } else {
+            $.jGrowl('Copying failed, press Ctrl+C to copy the selected code', {theme : 'jgrowl-error'});
+        }
+    }
+
+    $ctrl.download = function() {
+        saveAs(new Blob([$ctrl.variant.code], {type: "text/javascript"}), $ctrl.variant.fileName);
+        if (template.onDownload) {
+            template.onDownload();
+        }
+    }
+
+    $ctrl.close = function () {
+        $uibModalInstance.dismiss('cancel');
+    };
+});

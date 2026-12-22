@@ -48,6 +48,15 @@
 	width: 12em;
 }
 
+.codeTemplate p {
+	margin: 10px 0;
+}
+
+.codeTemplate textarea {
+	width: 100%;
+	font-family: monospace;
+}
+
 .app-modal-virtualitems .modal-dialog  {
 	width: 700px;
 }

@@ -20,15 +20,14 @@ import java.util.Locale;
 import java.util.Set;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
-import org.openhab.core.thing.ChannelUID;
 import org.openhab.io.neeo.NeeoService;
 import org.openhab.io.neeo.internal.NeeoBrainServlet;
 import org.openhab.io.neeo.internal.NeeoConstants;
+import org.openhab.io.neeo.internal.NeeoRulesTemplate;
 import org.openhab.io.neeo.internal.NeeoUtil;
 import org.openhab.io.neeo.internal.ServiceContext;
 import org.openhab.io.neeo.internal.models.NeeoDevice;
 import org.openhab.io.neeo.internal.models.NeeoDeviceChannel;
-import org.openhab.io.neeo.internal.models.NeeoDeviceChannelKind;
 import org.openhab.io.neeo.internal.models.NeeoDeviceType;
 import org.openhab.io.neeo.internal.models.NeeoThingUID;
 import org.openhab.io.neeo.internal.servletservices.models.ReturnStatus;
@@ -36,6 +35,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -179,7 +179,10 @@ public class ThingDashboardService extends DefaultServletService {
                 if (device == null) {
                     NeeoUtil.write(resp, gson.toJson(new ReturnStatus("Device " + uid + " was not found")));
                 } else {
-                    writeExampleRules(resp, device);
+                    final JsonObject templates = new JsonObject();
+                    templates.addProperty("uiRule", NeeoRulesTemplate.createUiRule(device));
+                    templates.addProperty("file", NeeoRulesTemplate.createFile(device));
+                    NeeoUtil.write(resp, gson.toJson(templates));
                 }
             } else {
                 logger.debug("Unknown post path: {}", String.join(",", paths));
@@ -188,51 +191,5 @@ public class ThingDashboardService extends DefaultServletService {
             logger.debug("Exception handling post: {}", e.getMessage(), e);
             NeeoUtil.write(resp, gson.toJson(new ReturnStatus(e.getMessage())));
         }
-    }
-
-    /**
-     * Helper method to produce an examples rules file and write it to the {@link HttpServletResponse}
-     *
-     * @param resp the non-null {@link HttpServletResponse}
-     * @param device the non-null {@link NeeoDevice}
-     * @throws IOException if an IOException occurs while writing the file
-     */
-    private void writeExampleRules(HttpServletResponse resp, NeeoDevice device) throws IOException {
-        final StringBuilder sb = new StringBuilder(5000);
-        appendLine(sb, "//////////////////////////////////////////////////////////////////////");
-        sb.append("// Example Rules for ");
-        appendLine(sb, device.getName());
-        appendLine(sb, "//////////////////////////////////////////////////////////////////////");
-        sb.append(System.lineSeparator());
-
-        device.getChannels().stream().filter(c -> c.getKind() == NeeoDeviceChannelKind.TRIGGER).forEach(channel -> {
-            sb.append("rule \"");
-            sb.append(channel.getItemName());
-            appendLine(sb, "\"");
-
-            appendLine(sb, "when");
-            sb.append("   Channel '");
-            sb.append(new ChannelUID(device.getUid(), channel.getItemName()));
-            appendLine(sb, "' triggered");
-            appendLine(sb, "then");
-            appendLine(sb, "   val data = receivedEvent");
-            appendLine(sb, "   // do something here with your data");
-            appendLine(sb, "end");
-        });
-
-        resp.setContentType("text/plain");
-        resp.setHeader("Content-disposition", "attachment; filename=\"" + device.getName() + ".rules\"");
-        resp.getOutputStream().write(sb.toString().getBytes(StandardCharsets.UTF_8));
-    }
-
-    /**
-     * Helper method to append a line of text ot the string builder with a line separator
-     *
-     * @param sb a non-null string builder
-     * @param text the non-null, possibly empty text
-     */
-    private void appendLine(StringBuilder sb, String text) {
-        sb.append(text);
-        sb.append(System.lineSeparator());
     }
 }

@@ -120,25 +120,17 @@ If the Recipe "Watch TV" is launched, the forward action would be:
 The NEEO Brain bridge will register itself as the destination for actions and has a trigger channel defined to accept the results of any forward action.
 An example rule might look like (for a Brain with an ID of d487672e):
 
-```java
-rule "NEEO"
-    when
-        Channel 'neeo:Brain:d487672e:forwardActions' triggered
-    then
-        logInfo("neeo", "action received")
+```javascript
+const { rules, triggers } = require('openhab');
 
-        var data = receivedEvent.getEvent()
-
-        logInfo("neeo", "data: {}", data)
-
-        var String recipe = transform("JSONPATH", "$.recipe", data);
-        var String action = transform("JSONPATH", "$.action", data);
-        var String device = transform("JSONPATH", "$.device", data);
-        var String room = transform("JSONPATH", "$.room", data);
-        var String actionparameter = transform("JSONPATH", "$.actionparameter", data);
-
-        logInfo("neeo", "action: {}, recipe: {}, device: {}, room: {}, actionparameter: {}", action, recipe, device, room, actionparameter)
-end
+rules.JSRule({
+  name: 'NEEO forward actions',
+  triggers: [triggers.ChannelEventTrigger('neeo:brain:d487672e:forwardActions')],
+  execute: (event) => {
+    const { action, recipe, device, room, actionparameter } = JSON.parse(event.receivedEvent);
+    console.info(`action: ${action}, recipe: ${recipe}, device: ${device}, room: ${room}, actionparameter: ${actionparameter}`);
+  }
+});
 ```
 
 Since the NEEO Brain ONLY allows a single forward actions URL, the NEEO Brain Bridge can be configured to:
@@ -281,8 +273,10 @@ Each Device will have a single group (Macros) and that group will contain one or
 
 The NEEO Brain has the action `sendIr(code)` to send an IR code from a rule, in the same formats as for the NEEO IR Device:
 
-```java
-getActions("neeo", "neeo:brain:home").sendIr("sendir,1:1,1,38000,1,1,342,171,21,64,21,3800")
+```javascript
+const { actions } = require('openhab');
+
+actions.thingActions('neeo', 'neeo:brain:home').sendIr('sendir,1:1,1,38000,1,1,342,171,21,64,21,3800');
 ```
 
 The NEEO IR Device has the action `learnButton(channelId, label)` to learn the IR code of a button of a remote.
