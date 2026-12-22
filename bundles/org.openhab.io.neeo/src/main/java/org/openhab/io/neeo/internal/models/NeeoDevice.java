@@ -21,7 +21,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.Objects;
 import java.util.Set;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
@@ -118,10 +117,7 @@ public class NeeoDevice {
     public NeeoDevice(NeeoThingUID uid, int driverVersion, NeeoDeviceType type, String manufacturer,
             @Nullable String name, List<NeeoDeviceChannel> channels, @Nullable NeeoDeviceTiming deviceTiming,
             @Nullable List<String> deviceCapabilities, @Nullable String specificName, @Nullable String iconName) {
-        Objects.requireNonNull(uid, "UID is required");
-        Objects.requireNonNull(type, "type is required");
         NeeoUtil.requireNotEmpty(manufacturer, "manufacturer is required");
-        Objects.requireNonNull(channels, "channels is required");
 
         String powerSensorItem = null;
         final Set<String> uniqueLabels = new HashSet<>();
@@ -343,7 +339,6 @@ public class NeeoDevice {
      */
     public @Nullable NeeoDeviceChannel getChannel(String itemName, ItemSubType subType, int channelNbr) {
         NeeoUtil.requireNotEmpty(itemName, "itemName cannot be empty");
-        Objects.requireNonNull(subType, "subType cannot be null");
 
         for (NeeoDeviceChannel channel : channels) {
             if (itemName.equalsIgnoreCase(channel.getItemName()) && channel.getSubType() == subType
@@ -362,8 +357,6 @@ public class NeeoDevice {
      * @return the new {@link NeeoDevice} or null if the {@link Thing} doesn't exist anymore
      */
     public @Nullable NeeoDevice merge(ServiceContext context) {
-        Objects.requireNonNull(context, "context cannot be null");
-
         if (NeeoConstants.NEEOIO_BINDING_ID.equals(uid.getBindingId())) {
             return this;
         }
@@ -455,7 +448,6 @@ public class NeeoDevice {
      * @return true if it support timing, false otherwise
      */
     private static boolean supportTiming(NeeoDevice device) {
-        Objects.requireNonNull(device, "device must not be null");
         return !NeeoDeviceType.EXCLUDE.equals(device.type) && !NeeoDeviceType.ACCESSOIRE.equals(device.type)
                 && !NeeoDeviceType.LIGHT.equals(device.type);
     }

@@ -17,7 +17,6 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
@@ -115,7 +114,6 @@ public class NeeoDeviceKeys {
      * @param key the non-empty key
      */
     public void put(NeeoThingUID uid, String key) {
-        Objects.requireNonNull(uid, "uid cannot be null");
         NeeoUtil.requireNotEmpty(key, "key cannot be empty");
 
         final Set<String> newMap = ConcurrentHashMap.newKeySet();
@@ -130,8 +128,6 @@ public class NeeoDeviceKeys {
      * @return true if keys were removed, false otherwise
      */
     public boolean remove(NeeoThingUID uid) {
-        Objects.requireNonNull(uid, "uid cannot be null");
-
         final Set<String> keys = uidToKey.remove(uid);
         return keys != null;
     }
@@ -143,8 +139,6 @@ public class NeeoDeviceKeys {
      * @return a non-null, possibly empty set of device keys
      */
     public Set<String> get(NeeoThingUID uid) {
-        Objects.requireNonNull(uid, "uid cannot be null");
-
         final Set<String> keys = uidToKey.get(uid);
         return keys == null ? new HashSet<>() : Collections.unmodifiableSet(keys);
     }
@@ -156,8 +150,6 @@ public class NeeoDeviceKeys {
      * @return true if bound, false otherwise
      */
     boolean isBound(NeeoThingUID uid) {
-        Objects.requireNonNull(uid, "uid cannot be null");
-
         return uidToKey.containsKey(uid);
     }
 

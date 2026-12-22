@@ -12,8 +12,6 @@
  */
 package org.openhab.io.neeo.internal.models;
 
-import java.util.Objects;
-
 import org.eclipse.jdt.annotation.NonNullByDefault;
 
 /**
@@ -46,7 +44,6 @@ public enum ItemSubType {
      * @param text the text
      */
     private ItemSubType(final String text) {
-        Objects.requireNonNull(text, "text is required");
         this.text = text;
     }
 

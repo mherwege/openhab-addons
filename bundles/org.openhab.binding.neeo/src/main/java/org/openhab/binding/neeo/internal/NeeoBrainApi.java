@@ -267,8 +267,6 @@ public class NeeoBrainApi implements AutoCloseable {
      * @throws IOException Signals that an I/O exception has occurred.
      */
     public void registerForwardActions(URL url) throws IOException {
-        Objects.requireNonNull(url, "url cannot be null");
-
         final String brainUrl = urlBuilder.append(NeeoConstants.FORWARD_ACTIONS).toString();
 
         logger.debug("Registering forward actions {} using callback {}", brainUrl, url.toExternalForm());

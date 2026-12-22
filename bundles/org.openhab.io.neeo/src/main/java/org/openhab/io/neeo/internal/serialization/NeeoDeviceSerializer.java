@@ -134,7 +134,6 @@ public class NeeoDeviceSerializer implements JsonSerializer<NeeoDevice>, JsonDes
     @Override
     public JsonElement serialize(NeeoDevice device, @Nullable Type deviceType,
             @Nullable JsonSerializationContext jsonContext) {
-        Objects.requireNonNull(device, "device cannot be null");
         Objects.requireNonNull(deviceType, "deviceType cannot be null");
         Objects.requireNonNull(jsonContext, "jsonContext cannot be null");
 

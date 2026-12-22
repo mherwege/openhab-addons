@@ -12,8 +12,6 @@
  */
 package org.openhab.io.neeo.internal;
 
-import java.util.Objects;
-
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.core.items.Item;
@@ -66,9 +64,6 @@ public class NeeoItemValueConverter {
      * @return the non-null {@link NeeoItemValue}
      */
     public NeeoItemValue convert(NeeoDeviceChannel channel, State state) {
-        Objects.requireNonNull(channel, "channel cannot be null");
-        Objects.requireNonNull(state, "state cannot be null");
-
         final String format = channel.getValue();
 
         // HSBType must be done before the others since it inherits from DecimalType
@@ -216,9 +211,6 @@ public class NeeoItemValueConverter {
      */
     @Nullable
     public static Command convert(Item item, PathInfo eventType, @Nullable String actionValue) {
-        Objects.requireNonNull(item, "item cannot be null");
-        Objects.requireNonNull(eventType, "eventType cannot be null");
-
         if (actionValue == null || actionValue.isEmpty()) {
             return null;
         }

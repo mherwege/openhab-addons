@@ -13,7 +13,6 @@
 package org.openhab.binding.neeo.internal.models;
 
 import java.util.Arrays;
-import java.util.Objects;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
@@ -35,7 +34,6 @@ public class NeeoDevices {
      * @param devices the devices
      */
     NeeoDevices(NeeoDevice[] devices) {
-        Objects.requireNonNull(devices, "devices cannot be null");
         this.devices = devices;
     }
 

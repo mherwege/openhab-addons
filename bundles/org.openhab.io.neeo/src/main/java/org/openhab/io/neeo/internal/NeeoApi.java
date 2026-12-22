@@ -138,7 +138,6 @@ public class NeeoApi implements AutoCloseable {
     public NeeoApi(InetAddress ipAddress, String brainId, ServiceContext context, HttpClient httpClient,
             HttpClientFactory httpClientFactory) throws IOException {
         NeeoUtil.requireNotEmpty(brainId, "brainId cannot be empty");
-        Objects.requireNonNull(context, "context cannot be null");
 
         this.brainIpAddress = ipAddress.getHostAddress();
         this.brainId = brainId;
@@ -726,7 +725,6 @@ public class NeeoApi implements AutoCloseable {
      */
     public void addPropertyChangeListener(String propertyName, PropertyChangeListener listener) {
         NeeoUtil.requireNotEmpty(propertyName, "propertyName must not be empty");
-        Objects.requireNonNull(listener, "listener cannot be null");
         propertySupport.addPropertyChangeListener(propertyName, listener);
     }
 
@@ -736,7 +734,6 @@ public class NeeoApi implements AutoCloseable {
      * @param listener a non-null listener to remove
      */
     public void removePropertyChangeListener(PropertyChangeListener listener) {
-        Objects.requireNonNull(listener, "listener cannot be null");
         propertySupport.removePropertyChangeListener(listener);
     }
 

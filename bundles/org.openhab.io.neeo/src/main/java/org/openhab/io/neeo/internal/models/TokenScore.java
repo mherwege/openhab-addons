@@ -12,8 +12,6 @@
  */
 package org.openhab.io.neeo.internal.models;
 
-import java.util.Objects;
-
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 
@@ -38,8 +36,6 @@ public class TokenScore implements Comparable<TokenScore> {
      * @param item the non-null item
      */
     public TokenScore(double score, NeeoDevice item) {
-        Objects.requireNonNull(item, "item cannot be null");
-
         this.score = score;
         this.item = item;
     }

@@ -13,7 +13,6 @@
 package org.openhab.io.neeo.internal.models;
 
 import java.math.BigDecimal;
-import java.util.Objects;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.openhab.core.items.Item;
@@ -101,8 +100,6 @@ public class NeeoDeviceChannelRange {
      * @return a non-null {@link NeeoDeviceChannelRange} representing the {@link Item}
      */
     public static NeeoDeviceChannelRange from(Item item) {
-        Objects.requireNonNull(item, "item cannot be null");
-
         final boolean supportsPercent = item.getAcceptedDataTypes().contains(PercentType.class);
 
         final StateDescription sd = item.getStateDescription();

@@ -23,7 +23,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -113,7 +112,6 @@ public class MdnsBrainDiscovery extends AbstractBrainDiscovery {
      * @param context the non-null service context
      */
     public MdnsBrainDiscovery(ServiceContext context, HttpClient httpClient) {
-        Objects.requireNonNull(context, "context cannot be null");
         this.context = context;
         this.httpClient = httpClient;
     }
@@ -181,7 +179,6 @@ public class MdnsBrainDiscovery extends AbstractBrainDiscovery {
      */
     @Nullable
     private Entry<String, InetAddress> getNeeoBrainInfo(ServiceInfo info) {
-        Objects.requireNonNull(info, "info cannot be null");
         if (!"neeo".equals(info.getApplication())) {
             logger.debug("A non-neeo application was found for the NEEO MDNS: {}", info);
             return null;
@@ -231,7 +228,6 @@ public class MdnsBrainDiscovery extends AbstractBrainDiscovery {
      * @param attempts the number of attempts that have been made
      */
     private void considerService(ServiceInfo info, int attempts) {
-        Objects.requireNonNull(info, "info cannot be null");
         if (attempts < 1) {
             throw new IllegalArgumentException("attempts cannot be below 1: " + attempts);
         }
@@ -358,8 +354,6 @@ public class MdnsBrainDiscovery extends AbstractBrainDiscovery {
      * @param info the non-null {@link ServiceInfo}
      */
     private void removeService(ServiceInfo info) {
-        Objects.requireNonNull(info, "info cannot be null");
-
         final Entry<String, InetAddress> brainInfo = getNeeoBrainInfo(info);
         if (brainInfo == null) {
             return;
@@ -417,8 +411,6 @@ public class MdnsBrainDiscovery extends AbstractBrainDiscovery {
      */
     @Nullable
     private InetAddress getIpAddress(ServiceInfo service) {
-        Objects.requireNonNull(service, "service cannot be null");
-
         for (String addr : service.getHostAddresses()) {
             try {
                 return InetAddress.getByName(addr);

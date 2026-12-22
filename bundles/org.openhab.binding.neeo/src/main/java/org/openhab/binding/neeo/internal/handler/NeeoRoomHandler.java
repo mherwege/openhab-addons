@@ -15,7 +15,6 @@ package org.openhab.binding.neeo.internal.handler;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -77,14 +76,10 @@ public class NeeoRoomHandler extends BaseBridgeHandler {
      */
     NeeoRoomHandler(Bridge bridge) {
         super(bridge);
-        Objects.requireNonNull(bridge, "bridge cannot be null");
     }
 
     @Override
     public void handleCommand(ChannelUID channelUID, Command command) {
-        Objects.requireNonNull(channelUID, "channelUID cannot be null");
-        Objects.requireNonNull(command, "command cannot be null");
-
         final NeeoRoomProtocol protocol = roomProtocol.get();
         if (protocol == null) {
             logger.debug("Protocol is null - ignoring update: {}", channelUID);
@@ -145,7 +140,6 @@ public class NeeoRoomHandler extends BaseBridgeHandler {
      * @param channelId the non-empty channel id
      */
     private void refreshChannel(NeeoRoomProtocol protocol, String groupId, String channelKey, String channelId) {
-        Objects.requireNonNull(protocol, "protocol cannot be null");
         NeeoUtil.requireNotEmpty(groupId, "groupId must not be empty");
         NeeoUtil.requireNotEmpty(channelId, "channelId must not be empty");
 
@@ -291,7 +285,6 @@ public class NeeoRoomHandler extends BaseBridgeHandler {
      * @param action a non-null action to process
      */
     void processAction(NeeoAction action) {
-        Objects.requireNonNull(action, "action cannot be null");
         final NeeoRoomProtocol protocol = roomProtocol.get();
         if (protocol != null) {
             protocol.processAction(action);

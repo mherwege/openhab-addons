@@ -16,7 +16,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
@@ -59,7 +58,6 @@ public class TokenSearch {
      * @param threshold the threshold between 0 and 1
      */
     public TokenSearch(ServiceContext context, double threshold) {
-        Objects.requireNonNull(context, "context cannot be null");
         if (threshold < 0 || threshold > 1) {
             throw new IllegalArgumentException("threshold must be between 0 and 1");
         }
@@ -152,8 +150,6 @@ public class TokenSearch {
      * @return the score of the match
      */
     private int searchAlgorithm(String haystack, String[] needles) {
-        Objects.requireNonNull(needles, "needles cannot be null");
-
         int score = 0;
 
         int arrayLength = needles.length;
@@ -188,8 +184,6 @@ public class TokenSearch {
      * @return the list passing the threshold
      */
     private List<TokenScore> applyThreshold(List<TokenScore> collection, int maxScore, double threshold) {
-        Objects.requireNonNull(collection, "collection cannot be null");
-
         final double normalizedScore = 1d / maxScore;
         final List<TokenScore> results = new ArrayList<>();
 
@@ -224,7 +218,6 @@ public class TokenSearch {
          * @param maxScore the maximum score (negative if there are no matching devices)
          */
         private Result(List<TokenScore> devices, int maxScore) {
-            Objects.requireNonNull(devices, "devices must not be null");
             this.devices = devices;
             this.maxScore = maxScore;
         }

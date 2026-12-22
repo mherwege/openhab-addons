@@ -12,8 +12,6 @@
  */
 package org.openhab.io.neeo.internal.models;
 
-import java.util.Objects;
-
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 
@@ -49,7 +47,6 @@ public class NeeoDeviceType {
      * @param text the text
      */
     private NeeoDeviceType(final String text) {
-        Objects.requireNonNull(text, "text is required");
         this.text = text.equalsIgnoreCase(ACCESSORY) ? ACCESSOIRE.text : text;
     }
 

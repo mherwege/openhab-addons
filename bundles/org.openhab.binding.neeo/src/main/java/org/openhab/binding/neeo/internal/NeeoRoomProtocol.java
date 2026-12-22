@@ -15,7 +15,6 @@ package org.openhab.binding.neeo.internal;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
@@ -63,7 +62,6 @@ public class NeeoRoomProtocol {
      * @throws IOException Signals that an I/O exception has occurred.
      */
     public NeeoRoomProtocol(NeeoHandlerCallback callback, String roomKey) throws IOException {
-        Objects.requireNonNull(callback, "callback cannot be null");
         NeeoUtil.requireNotEmpty(roomKey, "roomKey cannot be empty");
 
         this.callback = callback;
@@ -92,8 +90,6 @@ public class NeeoRoomProtocol {
      * @param action a non-null action to process
      */
     public void processAction(NeeoAction action) {
-        Objects.requireNonNull(action, "action cannot be null");
-
         final NeeoRecipes recipes = neeoRoom.getRecipes();
         final boolean launch = NeeoRecipe.LAUNCH.equalsIgnoreCase(action.getAction());
         final boolean poweroff = NeeoRecipe.POWEROFF.equalsIgnoreCase(action.getAction());
@@ -367,7 +363,6 @@ public class NeeoRoomProtocol {
      */
     private void handleExecuteResult(@Nullable String scenarioKey, String recipeKey, boolean launch,
             ExecuteResult result) {
-        Objects.requireNonNull(result, "result cannot be empty");
         NeeoUtil.requireNotEmpty(recipeKey, "recipeKey cannot be empty");
 
         int nextStep = 0;

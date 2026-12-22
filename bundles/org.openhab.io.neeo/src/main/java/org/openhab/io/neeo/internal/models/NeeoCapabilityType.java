@@ -12,8 +12,6 @@
  */
 package org.openhab.io.neeo.internal.models;
 
-import java.util.Objects;
-
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.core.thing.type.ChannelType;
@@ -60,7 +58,6 @@ public enum NeeoCapabilityType {
      * @param text the text
      */
     private NeeoCapabilityType(final String text) {
-        Objects.requireNonNull(text, "text is required");
         this.text = text;
     }
 

@@ -122,9 +122,6 @@ public class NeeoBrainService extends DefaultServletService {
      * @param context the non-null context
      */
     public NeeoBrainService(NeeoApi api, ServiceContext context, HttpClient httpClient) {
-        Objects.requireNonNull(api, "api cannot be null");
-        Objects.requireNonNull(context, "context cannot be null");
-
         this.context = context;
         this.itemConverter = new NeeoItemValueConverter();
         this.directories = new NeeoDirectories(context.getItemRegistry());
@@ -143,8 +140,6 @@ public class NeeoBrainService extends DefaultServletService {
      */
     @Override
     public boolean canHandleRoute(String[] paths) {
-        Objects.requireNonNull(paths, "paths cannot be null");
-
         if (paths.length == 0) {
             return false;
         }
@@ -159,9 +154,6 @@ public class NeeoBrainService extends DefaultServletService {
 
     @Override
     public void handlePost(HttpServletRequest req, String[] paths, HttpServletResponse resp) throws IOException {
-        Objects.requireNonNull(req, "req cannot be null");
-        Objects.requireNonNull(paths, "paths cannot be null");
-        Objects.requireNonNull(resp, "resp cannot be null");
         if (paths.length == 0) {
             throw new IllegalArgumentException("paths cannot be empty");
         }
@@ -183,9 +175,6 @@ public class NeeoBrainService extends DefaultServletService {
 
     @Override
     public void handleGet(HttpServletRequest req, String[] paths, HttpServletResponse resp) throws IOException {
-        Objects.requireNonNull(req, "req cannot be null");
-        Objects.requireNonNull(paths, "paths cannot be null");
-        Objects.requireNonNull(resp, "resp cannot be null");
         if (paths.length == 0) {
             throw new IllegalArgumentException("paths cannot be empty");
         }
@@ -248,9 +237,6 @@ public class NeeoBrainService extends DefaultServletService {
      * @param pathInfo the non-null path information
      */
     private void handleSetValue(HttpServletResponse resp, PathInfo pathInfo) {
-        Objects.requireNonNull(resp, "resp cannot be null");
-        Objects.requireNonNull(pathInfo, "pathInfo cannot be null");
-
         logger.debug("handleSetValue {}", pathInfo);
         final NeeoDevice device = context.getDefinitions().getDevice(pathInfo.getThingUid());
         if (device != null) {
@@ -290,9 +276,6 @@ public class NeeoBrainService extends DefaultServletService {
      * @throws IOException Signals that an I/O exception has occurred.
      */
     private void handleGetValue(HttpServletResponse resp, PathInfo pathInfo) throws IOException {
-        Objects.requireNonNull(resp, "resp cannot be null");
-        Objects.requireNonNull(pathInfo, "pathInfo cannot be null");
-
         NeeoItemValue niv = new NeeoItemValue("");
 
         try {
@@ -330,7 +313,6 @@ public class NeeoBrainService extends DefaultServletService {
      * @throws IOException Signals that an I/O exception has occurred.
      */
     private void handleUnsubscribe(HttpServletResponse resp, String adapterName) throws IOException {
-        Objects.requireNonNull(resp, "resp cannot be null");
         NeeoUtil.requireNotEmpty(adapterName, "adapterName cannot be empty");
 
         logger.debug("handleUnsubscribe {}", adapterName);
@@ -354,7 +336,6 @@ public class NeeoBrainService extends DefaultServletService {
      * @throws IOException Signals that an I/O exception has occurred.
      */
     private void handleSubscribe(HttpServletResponse resp, String adapterName, String deviceKey) throws IOException {
-        Objects.requireNonNull(resp, "resp cannot be null");
         NeeoUtil.requireNotEmpty(adapterName, "adapterName cannot be empty");
         NeeoUtil.requireNotEmpty(deviceKey, "deviceKey cannot be empty");
 
@@ -380,10 +361,6 @@ public class NeeoBrainService extends DefaultServletService {
      */
     private void handleDirectory(HttpServletRequest req, HttpServletResponse resp, PathInfo pathInfo)
             throws IOException {
-        Objects.requireNonNull(req, "req cannot be null");
-        Objects.requireNonNull(resp, "resp cannot be null");
-        Objects.requireNonNull(pathInfo, "pathInfo cannot be null");
-
         logger.debug("handleDirectory {}", pathInfo);
 
         final NeeoDevice device = context.getDefinitions().getDevice(pathInfo.getThingUid());
@@ -507,8 +484,6 @@ public class NeeoBrainService extends DefaultServletService {
      */
     @Override
     public boolean handleEvent(Event event) {
-        Objects.requireNonNull(event, "event cannot be null");
-
         final ItemStateChangedEvent ise = (ItemStateChangedEvent) event;
         final String itemName = ise.getItemName();
 
@@ -548,7 +523,6 @@ public class NeeoBrainService extends DefaultServletService {
      */
     private void notifyState(String itemName, State state) {
         NeeoUtil.requireNotEmpty(itemName, "itemName cannot be empty");
-        Objects.requireNonNull(state, "state cannot be null");
 
         logger.trace("notifyState: {} --- {}", itemName, state);
 
@@ -600,9 +574,7 @@ public class NeeoBrainService extends DefaultServletService {
      * @param state a non-null state
      */
     private void sendNotification(NeeoDeviceChannel channel, String deviceKey, State state) {
-        Objects.requireNonNull(channel, "channel cannot be null");
         NeeoUtil.requireNotEmpty(deviceKey, "deviceKey cannot be empty");
-        Objects.requireNonNull(state, "state cannot be null");
 
         scheduler.execute(() -> {
             final String uin = channel.getUniqueItemName();

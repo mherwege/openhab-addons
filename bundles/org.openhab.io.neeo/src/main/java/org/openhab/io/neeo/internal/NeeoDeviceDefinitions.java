@@ -21,7 +21,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
@@ -93,8 +92,6 @@ public class NeeoDeviceDefinitions {
      * @param driverVersionsFile the non-null file holding the highest driver version per thing
      */
     NeeoDeviceDefinitions(ServiceContext context, File file, File driverVersionsFile) {
-        Objects.requireNonNull(context, "context cannot be null");
-
         this.context = context;
         this.file = file;
         this.driverVersions = new DriverVersions(driverVersionsFile);
@@ -172,8 +169,6 @@ public class NeeoDeviceDefinitions {
      * @return the stored device definition, with its possibly raised driver version
      */
     public NeeoDevice put(NeeoDevice device) {
-        Objects.requireNonNull(device, "device cannot be null");
-
         // the driver version must go up, also when the definition was deleted before, or the brain ignores changes
         final NeeoDevice stored = driverVersions.update(device);
         uidToDevice.put(stored.getUid(), stored);
@@ -188,8 +183,6 @@ public class NeeoDeviceDefinitions {
      * @return true if found and removed, false otherwise
      */
     public boolean remove(NeeoThingUID uid) {
-        Objects.requireNonNull(uid, "uid cannot be null");
-
         final boolean found = uidToDevice.remove(uid) != null;
         if (found) {
             save();
@@ -225,7 +218,6 @@ public class NeeoDeviceDefinitions {
      * @return true if bound, false otherwise
      */
     public boolean isBound(NeeoDeviceKeys keys, String itemName) {
-        Objects.requireNonNull(keys, "keys cannot be null");
         NeeoUtil.requireNotEmpty(itemName, "itemName must not be empty");
 
         logger.trace("isBound: {} --- {}", itemName, keys);
@@ -266,8 +258,6 @@ public class NeeoDeviceDefinitions {
      * @return a non-null, possibly empty list
      */
     public List<Map.Entry<NeeoDevice, NeeoDeviceChannel>> getBound(NeeoDeviceKeys keys, @Nullable String itemName) {
-        Objects.requireNonNull(keys, "keys cannot be null");
-
         final List<Map.Entry<NeeoDevice, NeeoDeviceChannel>> channels = new ArrayList<>();
         for (NeeoDevice device : uidToDevice.values()) {
             if (keys.isBound(device.getUid())) {
@@ -292,8 +282,6 @@ public class NeeoDeviceDefinitions {
      */
     @Nullable
     public NeeoDevice getDevice(NeeoThingUID uid) {
-        Objects.requireNonNull(uid, "uid cannot be null");
-
         final NeeoDevice device = uidToDevice.get(uid);
         if (device == null) {
             final Thing thing = context.getThingRegistry().get(uid.asThingUID());

@@ -13,7 +13,6 @@
 package org.openhab.binding.neeo.internal.models;
 
 import java.util.Arrays;
-import java.util.Objects;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
@@ -35,7 +34,6 @@ public class NeeoMacros {
      * @param macros the macros
      */
     NeeoMacros(NeeoMacro[] macros) {
-        Objects.requireNonNull(macros, "macros cannot be null");
         this.macros = macros;
     }
 

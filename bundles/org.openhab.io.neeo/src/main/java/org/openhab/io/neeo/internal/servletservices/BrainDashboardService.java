@@ -15,7 +15,6 @@ package org.openhab.io.neeo.internal.servletservices;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
@@ -64,8 +63,6 @@ public class BrainDashboardService extends DefaultServletService {
      * @param authFilter the openHAB authentication service
      */
     public BrainDashboardService(NeeoService service, AuthFilter authFilter) {
-        Objects.requireNonNull(service, "service cannot be null");
-
         this.service = service;
         this.authFilter = authFilter;
     }
@@ -89,10 +86,6 @@ public class BrainDashboardService extends DefaultServletService {
      */
     @Override
     public void handleGet(HttpServletRequest req, String[] paths, HttpServletResponse resp) throws IOException {
-        Objects.requireNonNull(req, "req cannot be null");
-        Objects.requireNonNull(paths, "paths cannot be null");
-        Objects.requireNonNull(resp, "resp cannot be null");
-
         try {
             if ("brainstatus".equalsIgnoreCase(paths[0])) {
                 final List<BrainStatus> status = new ArrayList<>();
@@ -152,9 +145,6 @@ public class BrainDashboardService extends DefaultServletService {
      */
     @Override
     public void handlePost(HttpServletRequest req, String[] paths, HttpServletResponse resp) throws IOException {
-        Objects.requireNonNull(req, "req cannot be null");
-        Objects.requireNonNull(paths, "paths cannot be null");
-        Objects.requireNonNull(resp, "resp cannot be null");
         if (paths.length == 0) {
             throw new IllegalArgumentException("paths cannot be empty");
         }

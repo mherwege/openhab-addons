@@ -24,7 +24,6 @@ import java.util.HashMap;
 import java.util.Hashtable;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -129,10 +128,6 @@ public class NeeoBrainHandler extends BaseBridgeHandler {
     NeeoBrainHandler(Bridge bridge, int servicePort, HttpService httpService,
             NetworkAddressService networkAddressService, HttpClient httpClient) {
         super(bridge);
-
-        Objects.requireNonNull(bridge, "bridge cannot be null");
-        Objects.requireNonNull(httpService, "httpService cannot be null");
-        Objects.requireNonNull(networkAddressService, "networkAddressService cannot be null");
 
         this.servicePort = servicePort;
         this.httpService = httpService;
@@ -450,7 +445,6 @@ public class NeeoBrainHandler extends BaseBridgeHandler {
     private URL createCallbackUrl(String brainId, NeeoBrainConfig config)
             throws MalformedURLException, URISyntaxException {
         NeeoUtil.requireNotEmpty(brainId, "brainId cannot be empty");
-        Objects.requireNonNull(config, "config cannot be null");
 
         final String ipAddress = networkAddressService.getPrimaryIpv4HostAddress();
         if (ipAddress == null) {

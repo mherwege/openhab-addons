@@ -12,7 +12,6 @@
  */
 package org.openhab.io.neeo.internal.net;
 
-import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -84,7 +83,6 @@ public class HttpRequest implements AutoCloseable {
      */
     public HttpResponse sendPostJsonCommand(String uri, String body) {
         NeeoUtil.requireNotEmpty(uri, "uri cannot be empty");
-        Objects.requireNonNull(body, "body cannot be null");
 
         try {
             final Request request = httpClient.newRequest(uri);

@@ -67,8 +67,6 @@ public abstract class AbstractServlet extends HttpServlet implements AutoCloseab
      */
     AbstractServlet(ServiceContext context, String servletUrl, ServletService... services) {
         NeeoUtil.requireNotEmpty(servletUrl, "servletUrl cannot be empty");
-        Objects.requireNonNull(context, "context cannot be null");
-        Objects.requireNonNull(services, "services cannot be null");
 
         this.servletUrl = servletUrl;
         this.services = services;
@@ -176,7 +174,6 @@ public abstract class AbstractServlet extends HttpServlet implements AutoCloseab
      * @return the service that can handle the path or null if none can
      */
     protected @Nullable ServletService getService(String[] paths) {
-        Objects.requireNonNull(paths, "paths cannot be null");
         if (paths.length == 0) {
             throw new IllegalArgumentException("paths cannot be of 0 length");
         }
@@ -196,8 +193,6 @@ public abstract class AbstractServlet extends HttpServlet implements AutoCloseab
      * @return the full URL
      */
     protected static String getFullURL(HttpServletRequest request) {
-        Objects.requireNonNull(request, "request cannot be null");
-
         StringBuffer requestURL = request.getRequestURL();
         String queryString = request.getQueryString();
 
@@ -215,8 +210,6 @@ public abstract class AbstractServlet extends HttpServlet implements AutoCloseab
      * @param event the non-null event
      */
     public void receive(Event event) {
-        Objects.requireNonNull(event, "event cannot be null");
-
         for (ServletService target : services) {
             if (target.handleEvent(event)) {
                 break;

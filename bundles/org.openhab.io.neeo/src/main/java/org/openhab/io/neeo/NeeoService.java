@@ -18,7 +18,6 @@ import java.net.UnknownHostException;
 import java.util.Collections;
 import java.util.Hashtable;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 
@@ -105,25 +104,16 @@ public class NeeoService implements EventSubscriber, NetworkAddressChangeListene
 
         @Override
         public void discovered(NeeoSystemInfo sysInfo, InetAddress ipAddress) {
-            Objects.requireNonNull(sysInfo, "sysInfo cannot be null");
-            Objects.requireNonNull(ipAddress, "ipAddress cannot be null");
-
             brainDiscovered(sysInfo, ipAddress);
         }
 
         @Override
         public void removed(NeeoSystemInfo sysInfo) {
-            Objects.requireNonNull(sysInfo, "sysInfo cannot be null");
-
             brainRemoved(sysInfo);
         }
 
         @Override
         public void updated(NeeoSystemInfo sysInfo, InetAddress oldIpAddress, InetAddress newIpAddress) {
-            Objects.requireNonNull(sysInfo, "sysInfo cannot be null");
-            Objects.requireNonNull(oldIpAddress, "oldIpAddress cannot be null");
-            Objects.requireNonNull(newIpAddress, "newIpAddress cannot be null");
-
             removed(sysInfo);
             discovered(sysInfo, newIpAddress);
         }
@@ -238,9 +228,6 @@ public class NeeoService implements EventSubscriber, NetworkAddressChangeListene
      * @param ipAddress the non-null ip address of the brain
      */
     private void brainDiscovered(NeeoSystemInfo sysInfo, InetAddress ipAddress) {
-        Objects.requireNonNull(sysInfo, "sysInfo cannot be null");
-        Objects.requireNonNull(ipAddress, "ipAddress cannot be null");
-
         final String servletUrl = NeeoUtil.getServletUrl(sysInfo.getHostname());
 
         if (getServletByUrl(servletUrl) == null) {
@@ -271,8 +258,6 @@ public class NeeoService implements EventSubscriber, NetworkAddressChangeListene
      * @param sysInfo the non-null {@link NeeoSystemInfo}
      */
     private void brainRemoved(NeeoSystemInfo sysInfo) {
-        Objects.requireNonNull(sysInfo, "sysInfo cannot be null");
-
         final String servletUrl = NeeoUtil.getServletUrl(sysInfo.getHostname());
 
         final NeeoBrainServlet servlet = getServletByUrl(servletUrl);

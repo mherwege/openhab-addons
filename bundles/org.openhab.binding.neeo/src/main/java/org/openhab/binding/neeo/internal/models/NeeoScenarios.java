@@ -13,7 +13,6 @@
 package org.openhab.binding.neeo.internal.models;
 
 import java.util.Arrays;
-import java.util.Objects;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
@@ -35,7 +34,6 @@ public class NeeoScenarios {
      * @param scenarios the scenarios
      */
     NeeoScenarios(NeeoScenario[] scenarios) {
-        Objects.requireNonNull(scenarios, "scenarios cannot be null");
         this.scenarios = scenarios;
     }
 

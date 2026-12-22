@@ -16,7 +16,6 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
 import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
@@ -83,14 +82,10 @@ public class NeeoDeviceHandler extends BaseThingHandler {
      */
     NeeoDeviceHandler(Thing thing) {
         super(thing);
-        Objects.requireNonNull(thing, "thing cannot be null");
     }
 
     @Override
     public void handleCommand(ChannelUID channelUID, Command command) {
-        Objects.requireNonNull(channelUID, "channelUID cannot be null");
-        Objects.requireNonNull(command, "command cannot be null");
-
         final NeeoDeviceProtocol protocol = deviceProtocol.get();
         if (protocol == null) {
             logger.debug("Protocol is null - ignoring update: {}", channelUID);
@@ -145,7 +140,6 @@ public class NeeoDeviceHandler extends BaseThingHandler {
      * @param channelKey the non-empty channel key
      */
     private void refreshChannel(NeeoDeviceProtocol protocol, String groupId, String channelId, String channelKey) {
-        Objects.requireNonNull(protocol, "protocol cannot be null");
         NeeoUtil.requireNotEmpty(groupId, "groupId must not be empty");
         NeeoUtil.requireNotEmpty(channelId, "channelId must not be empty");
         NeeoUtil.requireNotEmpty(channelKey, "channelKey must not be empty");
@@ -291,7 +285,6 @@ public class NeeoDeviceHandler extends BaseThingHandler {
      * @param value a possibly null, possibly empty key
      */
     private void addProperty(Map<String, String> properties, String key, @Nullable String value) {
-        Objects.requireNonNull(properties, "properties cannot be null");
         NeeoUtil.requireNotEmpty(key, "key cannot be empty");
         if (value != null && !value.isEmpty()) {
             properties.put(key, value);

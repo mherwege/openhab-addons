@@ -17,7 +17,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.Set;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
@@ -72,9 +71,6 @@ public class ThingDashboardService extends DefaultServletService {
      * @param context the non-null {@link ServiceContext}
      */
     public ThingDashboardService(NeeoService service, ServiceContext context) {
-        Objects.requireNonNull(service, "service cannot be null");
-        Objects.requireNonNull(context, "context cannot be null");
-
         this.context = context;
         this.service = service;
         gson = NeeoUtil.createNeeoDeviceGsonBuilder(service, context).create();
@@ -98,10 +94,6 @@ public class ThingDashboardService extends DefaultServletService {
      */
     @Override
     public void handleGet(HttpServletRequest req, String[] paths, HttpServletResponse resp) throws IOException {
-        Objects.requireNonNull(req, "req cannot be null");
-        Objects.requireNonNull(paths, "paths cannot be null");
-        Objects.requireNonNull(resp, "resp cannot be null");
-
         try {
             if ("thingstatus".equalsIgnoreCase(paths[0])) {
                 final List<NeeoDevice> devices = context.getDefinitions().getAllDevices();
@@ -135,9 +127,6 @@ public class ThingDashboardService extends DefaultServletService {
      */
     @Override
     public void handlePost(HttpServletRequest req, String[] paths, HttpServletResponse resp) throws IOException {
-        Objects.requireNonNull(req, "req cannot be null");
-        Objects.requireNonNull(paths, "paths cannot be null");
-        Objects.requireNonNull(resp, "resp cannot be null");
         if (paths.length == 0) {
             throw new IllegalArgumentException("paths cannot be empty");
         }
@@ -209,9 +198,6 @@ public class ThingDashboardService extends DefaultServletService {
      * @throws IOException if an IOException occurs while writing the file
      */
     private void writeExampleRules(HttpServletResponse resp, NeeoDevice device) throws IOException {
-        Objects.requireNonNull(resp, "resp cannot be null");
-        Objects.requireNonNull(device, "device cannot be null");
-
         final StringBuilder sb = new StringBuilder(5000);
         appendLine(sb, "//////////////////////////////////////////////////////////////////////");
         sb.append("// Example Rules for ");
@@ -246,9 +232,6 @@ public class ThingDashboardService extends DefaultServletService {
      * @param text the non-null, possibly empty text
      */
     private void appendLine(StringBuilder sb, String text) {
-        Objects.requireNonNull(sb, "sb cannot be null");
-        Objects.requireNonNull(text, "text cannot be null");
-
         sb.append(text);
         sb.append(System.lineSeparator());
     }

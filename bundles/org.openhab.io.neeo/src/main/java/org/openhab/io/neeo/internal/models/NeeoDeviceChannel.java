@@ -14,7 +14,6 @@ package org.openhab.io.neeo.internal.models;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
@@ -73,10 +72,7 @@ public class NeeoDeviceChannel {
      */
     public NeeoDeviceChannel(NeeoDeviceChannelKind kind, String itemName, int channelNbr, NeeoCapabilityType type,
             ItemSubType subType, String label, @Nullable String value, @Nullable NeeoDeviceChannelRange range) {
-        Objects.requireNonNull(kind, "kind cannot be null");
         NeeoUtil.requireNotEmpty(itemName, "itemName is required");
-        Objects.requireNonNull(type, "type is required");
-        Objects.requireNonNull(subType, "subType is required");
         if (channelNbr < 0) {
             throw new IllegalArgumentException("channelNbr must be >= 0");
         }
@@ -102,11 +98,6 @@ public class NeeoDeviceChannel {
      */
     public static List<NeeoDeviceChannel> from(Channel channel, NeeoCapabilityType capabilityType, ItemSubType subType,
             Set<String> existingLabels) {
-        Objects.requireNonNull(channel);
-        Objects.requireNonNull(capabilityType);
-        Objects.requireNonNull(subType);
-        Objects.requireNonNull(existingLabels);
-
         final ChannelUID uid = channel.getUID();
         return Arrays.asList(new NeeoDeviceChannel(NeeoDeviceChannelKind.get(channel.getKind()), uid.getId(), 1,
                 capabilityType, subType, NeeoUtil.getUniqueLabel(existingLabels, uid.getIdWithoutGroup()), "", null));
@@ -124,10 +115,6 @@ public class NeeoDeviceChannel {
      */
     public static List<NeeoDeviceChannel> from(Item item, @Nullable Channel channel, @Nullable ChannelType channelType,
             NeeoCapabilityType capabilityType, Set<String> existingLabels) {
-        Objects.requireNonNull(item);
-        Objects.requireNonNull(capabilityType);
-        Objects.requireNonNull(existingLabels);
-
         if (item.getAcceptedDataTypes().contains(HSBType.class)) {
             return Arrays.asList(
                     new NeeoDeviceChannel(

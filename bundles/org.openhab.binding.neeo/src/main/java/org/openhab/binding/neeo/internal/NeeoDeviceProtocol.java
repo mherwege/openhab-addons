@@ -13,7 +13,6 @@
 package org.openhab.binding.neeo.internal;
 
 import java.io.IOException;
-import java.util.Objects;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.openhab.binding.neeo.internal.models.NeeoDevice;
@@ -56,7 +55,6 @@ public class NeeoDeviceProtocol {
      * @throws IOException Signals that an I/O exception has occurred.
      */
     public NeeoDeviceProtocol(NeeoHandlerCallback callback, String roomKey, String deviceKey) throws IOException {
-        Objects.requireNonNull(callback, "callback cannot be null");
         NeeoUtil.requireNotEmpty(roomKey, "roomKey cannot be empty");
         NeeoUtil.requireNotEmpty(deviceKey, "deviceKey cannot be empty");
 

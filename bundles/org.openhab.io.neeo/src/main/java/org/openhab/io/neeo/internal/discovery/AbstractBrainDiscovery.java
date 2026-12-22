@@ -14,7 +14,6 @@ package org.openhab.io.neeo.internal.discovery;
 
 import java.net.InetAddress;
 import java.util.List;
-import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
@@ -34,13 +33,11 @@ abstract class AbstractBrainDiscovery implements BrainDiscovery {
 
     @Override
     public void addListener(DiscoveryListener listener) {
-        Objects.requireNonNull(listener, "listener cannot be null");
         listeners.add(listener);
     }
 
     @Override
     public void removeListener(DiscoveryListener listener) {
-        Objects.requireNonNull(listener, "listener cannot be null");
         listeners.remove(listener);
     }
 
@@ -51,8 +48,6 @@ abstract class AbstractBrainDiscovery implements BrainDiscovery {
      * @param ipAddress the ip address of the brain
      */
     protected void fireDiscovered(NeeoSystemInfo sysInfo, InetAddress ipAddress) {
-        Objects.requireNonNull(sysInfo, "sysInfo cannot be null");
-        Objects.requireNonNull(ipAddress, "ipAddress cannot be null");
         for (DiscoveryListener listener : listeners) {
             listener.discovered(sysInfo, ipAddress);
         }
@@ -66,9 +61,6 @@ abstract class AbstractBrainDiscovery implements BrainDiscovery {
      * @param newIpAddress the non-null new ip address of the brain
      */
     protected void fireUpdated(NeeoSystemInfo sysInfo, InetAddress oldIpAddress, InetAddress newIpAddress) {
-        Objects.requireNonNull(sysInfo, "sysInfo cannot be null");
-        Objects.requireNonNull(oldIpAddress, "oldIpAddress cannot be null");
-        Objects.requireNonNull(newIpAddress, "newIpAddress cannot be null");
         for (DiscoveryListener listener : listeners) {
             listener.updated(sysInfo, oldIpAddress, newIpAddress);
         }
@@ -80,7 +72,6 @@ abstract class AbstractBrainDiscovery implements BrainDiscovery {
      * @param sysInfo the non-null {@link NeeoSystemInfo}
      */
     protected void fireRemoved(NeeoSystemInfo sysInfo) {
-        Objects.requireNonNull(sysInfo, "sysInfo cannot be null");
         for (DiscoveryListener listener : listeners) {
             listener.removed(sysInfo);
         }

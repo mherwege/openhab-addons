@@ -12,8 +12,6 @@
  */
 package org.openhab.io.neeo.internal.models;
 
-import java.util.Objects;
-
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 
@@ -73,8 +71,6 @@ public class NeeoButtonGroup {
      * @param buttons the button information in this group (not null, not empty)
      */
     private NeeoButtonGroup(final String text, final ButtonInfo... buttons) {
-        Objects.requireNonNull(text, "text is required");
-        Objects.requireNonNull(buttons, "buttons is required");
         if (buttons.length == 0) {
             throw new IllegalArgumentException("Atleast one ButtonInfo must be specified");
         }

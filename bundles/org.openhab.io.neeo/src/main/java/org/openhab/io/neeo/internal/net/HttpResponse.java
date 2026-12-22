@@ -16,7 +16,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
@@ -48,8 +47,6 @@ public class HttpResponse {
      * @param response the non-null response
      */
     HttpResponse(ContentResponse response) {
-        Objects.requireNonNull(response, "response cannot be null");
-
         httpStatus = response.getStatus();
         httpReason = response.getReason();
         contents = response.getContent();

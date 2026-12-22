@@ -12,8 +12,6 @@
  */
 package org.openhab.io.neeo.internal.models;
 
-import java.util.Objects;
-
 import org.eclipse.jdt.annotation.NonNullByDefault;
 
 /**
@@ -46,8 +44,6 @@ public class TokenScoreResult<T> {
      * @param maxScore the maximum score
      */
     public TokenScoreResult(T item, int id, double score, int maxScore) {
-        Objects.requireNonNull(item, "item cannot be null");
-
         this.item = item;
         this.id = id;
         this.score = score;

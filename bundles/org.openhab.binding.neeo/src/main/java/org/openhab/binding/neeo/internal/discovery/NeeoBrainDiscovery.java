@@ -18,7 +18,6 @@ import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 
 import javax.jmdns.ServiceInfo;
@@ -137,8 +136,6 @@ public class NeeoBrainDiscovery implements MDNSDiscoveryParticipant {
      */
     @Nullable
     private InetAddress getIpAddress(ServiceInfo service) {
-        Objects.requireNonNull(service, "service cannot be null");
-
         for (String addr : service.getHostAddresses()) {
             try {
                 return InetAddress.getByName(addr);

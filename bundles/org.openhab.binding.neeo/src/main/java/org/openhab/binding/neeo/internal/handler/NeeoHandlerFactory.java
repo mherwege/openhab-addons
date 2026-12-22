@@ -13,7 +13,6 @@
 package org.openhab.binding.neeo.internal.handler;
 
 import java.util.Hashtable;
-import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
@@ -71,15 +70,12 @@ public class NeeoHandlerFactory extends BaseThingHandlerFactory {
 
     @Override
     public boolean supportsThingType(ThingTypeUID thingTypeUID) {
-        Objects.requireNonNull(thingTypeUID, "thingTypeUID cannot be null");
-
         return NeeoConstants.BINDING_ID.equals(thingTypeUID.getBindingId());
     }
 
     @Nullable
     @Override
     protected ThingHandler createHandler(Thing thing) {
-        Objects.requireNonNull(thing, "thing cannot be null");
         ThingTypeUID thingTypeUID = thing.getThingTypeUID();
 
         if (thingTypeUID.equals(NeeoConstants.BRIDGE_TYPE_BRAIN)) {
@@ -108,7 +104,6 @@ public class NeeoHandlerFactory extends BaseThingHandlerFactory {
      * @param handler a non-null brain handler
      */
     private void registerRoomDiscoveryService(NeeoBrainHandler handler) {
-        Objects.requireNonNull(handler, "handler cannot be null");
         final NeeoRoomDiscoveryService discoveryService = new NeeoRoomDiscoveryService(handler);
         this.discoveryServiceRegs.put(handler.getThing().getUID(),
                 bundleContext.registerService(DiscoveryService.class.getName(), discoveryService, new Hashtable<>()));
@@ -120,7 +115,6 @@ public class NeeoHandlerFactory extends BaseThingHandlerFactory {
      * @param handler a non-null room handler
      */
     private void registerDeviceDiscoveryService(NeeoRoomHandler handler) {
-        Objects.requireNonNull(handler, "handler cannot be null");
         final NeeoDeviceDiscoveryService discoveryService = new NeeoDeviceDiscoveryService(handler);
         this.discoveryServiceRegs.put(handler.getThing().getUID(),
                 bundleContext.registerService(DiscoveryService.class.getName(), discoveryService, new Hashtable<>()));

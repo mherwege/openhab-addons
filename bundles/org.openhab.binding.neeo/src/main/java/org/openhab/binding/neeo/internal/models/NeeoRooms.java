@@ -13,7 +13,6 @@
 package org.openhab.binding.neeo.internal.models;
 
 import java.util.Arrays;
-import java.util.Objects;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
@@ -35,7 +34,6 @@ public class NeeoRooms {
      * @param rooms the rooms
      */
     NeeoRooms(NeeoRoom[] rooms) {
-        Objects.requireNonNull(rooms, "rooms cannot be null");
         this.rooms = rooms;
     }
 

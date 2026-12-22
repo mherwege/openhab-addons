@@ -51,7 +51,6 @@ public class ChannelUIDSerializer implements JsonSerializer<ChannelUID>, JsonDes
 
     @Override
     public JsonElement serialize(ChannelUID uid, @Nullable Type type, @Nullable JsonSerializationContext context) {
-        Objects.requireNonNull(uid, "uid cannot be null");
         Objects.requireNonNull(type, "type cannot be null");
         Objects.requireNonNull(context, "context cannot be null");
 

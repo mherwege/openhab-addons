@@ -14,7 +14,6 @@ package org.openhab.io.neeo.internal;
 
 import java.io.IOException;
 import java.net.InetAddress;
-import java.util.Objects;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jetty.client.HttpClient;
@@ -50,9 +49,7 @@ public class NeeoBrainServlet extends AbstractServlet {
             HttpClientFactory httpClientFactory) {
         super(context, servletUrl, new NeeoBrainSearchService(context), new NeeoBrainService(api, context, httpClient));
 
-        Objects.requireNonNull(context, "context cannot be null");
         NeeoUtil.requireNotEmpty(servletUrl, "servletUrl cannot be empty");
-        Objects.requireNonNull(api, "api cannot be null");
 
         this.api = api;
     }
@@ -69,10 +66,8 @@ public class NeeoBrainServlet extends AbstractServlet {
      */
     public static NeeoBrainServlet create(ServiceContext context, String servletUrl, String brainId,
             InetAddress ipAddress, HttpClient httpClient, HttpClientFactory httpClientFactory) throws IOException {
-        Objects.requireNonNull(context, "context cannot be null");
         NeeoUtil.requireNotEmpty(servletUrl, "servletUrl cannot be empty");
         NeeoUtil.requireNotEmpty(brainId, "brainId cannot be empty");
-        Objects.requireNonNull(ipAddress, "ipAddress cannot be null");
 
         final NeeoApi api = new NeeoApi(ipAddress, brainId, context, httpClient, httpClientFactory);
         api.start();

@@ -17,7 +17,6 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
@@ -67,8 +66,6 @@ class OpenHabToDeviceConverter {
      * @param context the non-null service context
      */
     OpenHabToDeviceConverter(ServiceContext context) {
-        Objects.requireNonNull(context, "context cannot be null");
-
         this.context = context;
 
         exposeAll = context.isExposeAllThings();
@@ -83,8 +80,6 @@ class OpenHabToDeviceConverter {
      */
     @Nullable
     NeeoDevice convert(Thing thing) {
-        Objects.requireNonNull(thing, "thing cannot be null");
-
         final List<NeeoDeviceChannel> channels = new ArrayList<>();
 
         final ThingUID thingUID = thing.getUID();

@@ -12,8 +12,6 @@
  */
 package org.openhab.io.neeo.internal.servletservices.models;
 
-import java.util.Objects;
-
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.io.neeo.internal.NeeoUtil;
@@ -55,8 +53,6 @@ public class PathInfo {
      * @param paths the non-null, non-empty route paths
      */
     public PathInfo(String[] paths) {
-        Objects.requireNonNull(paths, "paths cannot be null");
-
         // Note - the following check ensures that the path contains exactly what we check
         // and will fail if not (in the case of when a firmware update changes what we expect)
         if (paths.length < 7 || paths.length > 9) {

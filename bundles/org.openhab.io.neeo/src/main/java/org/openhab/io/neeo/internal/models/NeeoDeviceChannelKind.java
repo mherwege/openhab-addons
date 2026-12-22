@@ -12,8 +12,6 @@
  */
 package org.openhab.io.neeo.internal.models;
 
-import java.util.Objects;
-
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.openhab.core.thing.type.ChannelKind;
 
@@ -38,7 +36,6 @@ public enum NeeoDeviceChannelKind {
      * @param text the text
      */
     private NeeoDeviceChannelKind(final String text) {
-        Objects.requireNonNull(text, "text is required");
         this.text = text;
     }
 
@@ -68,7 +65,6 @@ public enum NeeoDeviceChannelKind {
      * @return a non-null {@link NeeoDeviceChannelKind}
      */
     public static NeeoDeviceChannelKind get(ChannelKind kind) {
-        Objects.requireNonNull(kind, "kind cannot be null");
         return kind == ChannelKind.TRIGGER ? TRIGGER : ITEM;
     }
 

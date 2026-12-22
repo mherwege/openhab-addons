@@ -12,7 +12,6 @@
  */
 package org.openhab.io.neeo.internal;
 
-import java.util.Objects;
 import java.util.UUID;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
@@ -93,18 +92,6 @@ public class ServiceContext {
             AddonInfoRegistry addonInfoRegistry, ThingRegistry thingRegistry, ThingTypeRegistry thingTypeRegistry,
             ItemChannelLinkRegistry itemChannelLinkRegistry, ChannelTypeRegistry channelTypeRegistry,
             MDNSClient mdnsClient, EventPublisher eventPublisher, NetworkAddressService networkAddressService) {
-        Objects.requireNonNull(componentContext, "componentContext cannot be null");
-        Objects.requireNonNull(httpService, "httpService cannot be null");
-        Objects.requireNonNull(itemRegistry, "itemRegistry cannot be null");
-        Objects.requireNonNull(addonInfoRegistry, "addonInfoRegistry cannot be null");
-        Objects.requireNonNull(thingRegistry, "thingRegistry cannot be null");
-        Objects.requireNonNull(thingTypeRegistry, "thingTypeRegistry cannot be null");
-        Objects.requireNonNull(itemChannelLinkRegistry, "itemChannelLinkRegistry cannot be null");
-        Objects.requireNonNull(channelTypeRegistry, "channelTypeRegistry cannot be null");
-        Objects.requireNonNull(mdnsClient, "mdnsClient cannot be null");
-        Objects.requireNonNull(eventPublisher, "eventPublisher cannot be null");
-        Objects.requireNonNull(networkAddressService, "networkAddressService cannot be null");
-
         this.componentContext = componentContext;
         this.httpService = httpService;
         this.itemRegistry = itemRegistry;

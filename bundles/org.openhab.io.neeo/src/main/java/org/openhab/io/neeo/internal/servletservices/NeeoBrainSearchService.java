@@ -18,7 +18,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
@@ -67,8 +66,6 @@ public class NeeoBrainSearchService extends DefaultServletService {
      * @param context the non-null {@link ServiceContext}
      */
     public NeeoBrainSearchService(ServiceContext context) {
-        Objects.requireNonNull(context, "context cannot be null");
-
         this.context = context;
 
         final GsonBuilder gsonBuilder = NeeoUtil.createGsonBuilder();
@@ -98,9 +95,6 @@ public class NeeoBrainSearchService extends DefaultServletService {
      */
     @Override
     public void handleGet(HttpServletRequest req, String[] paths, HttpServletResponse resp) throws IOException {
-        Objects.requireNonNull(req, "req cannot be null");
-        Objects.requireNonNull(paths, "paths cannot be null");
-        Objects.requireNonNull(resp, "resp cannot be null");
         if (paths.length < 2) {
             logger.debug("Invalid db request, missing search or device id: {}", String.join("/", paths));
             resp.sendError(HttpServletResponse.SC_BAD_REQUEST);
@@ -132,9 +126,6 @@ public class NeeoBrainSearchService extends DefaultServletService {
      * @throws IOException Signals that an I/O exception has occurred.
      */
     private void doSearch(String queryString, HttpServletResponse resp) throws IOException {
-        Objects.requireNonNull(queryString, "queryString cannot be null");
-        Objects.requireNonNull(resp, "resp cannot be null");
-
         final int idx = queryString.indexOf("=");
 
         if (idx >= 0 && idx + 1 < queryString.length()) {
@@ -200,7 +191,6 @@ public class NeeoBrainSearchService extends DefaultServletService {
      */
     private void doQuery(String id, HttpServletResponse resp) throws IOException {
         NeeoUtil.requireNotEmpty(id, "id cannot be empty");
-        Objects.requireNonNull(resp, "resp cannot be null");
 
         NeeoDevice device = null;
 
@@ -241,7 +231,6 @@ public class NeeoBrainSearchService extends DefaultServletService {
      * @return the non-null, possibly empty list of {@link TokenScoreResult}
      */
     private List<TokenScoreResult<NeeoDevice>> search(String queryString) {
-        Objects.requireNonNull(queryString, "queryString cannot be null");
         final TokenSearch tokenSearch = new TokenSearch(context, NeeoConstants.SEARCH_MATCHFACTOR);
         final TokenSearch.Result searchResult = tokenSearch.search(queryString);
 

@@ -13,7 +13,6 @@
 package org.openhab.binding.neeo.internal.discovery;
 
 import java.io.IOException;
-import java.util.Objects;
 import java.util.Set;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
@@ -58,7 +57,6 @@ public class NeeoRoomDiscoveryService extends AbstractDiscoveryService {
      */
     public NeeoRoomDiscoveryService(NeeoBrainHandler brainHandler) {
         super(DISCOVERABLE_THING_TYPES_UIDS, SEARCH_TIME);
-        Objects.requireNonNull(brainHandler, "brainHandler cannot be null");
         this.brainHandler = brainHandler;
     }
 

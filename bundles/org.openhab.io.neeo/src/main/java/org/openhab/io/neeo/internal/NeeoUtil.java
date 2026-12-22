@@ -238,8 +238,6 @@ public class NeeoUtil {
      * @throws IOException Signals that an I/O exception has occurred.
      */
     public static void write(HttpServletResponse resp, String str) throws IOException {
-        Objects.requireNonNull(resp, "resp cannot be null");
-
         final Logger logger = LoggerFactory.getLogger(NeeoUtil.class);
 
         resp.setContentType("application/json");
@@ -316,7 +314,6 @@ public class NeeoUtil {
      */
     @Nullable
     public static String getString(JsonObject jo, String propertyName) {
-        Objects.requireNonNull(jo, "jo cannot be null");
         requireNotEmpty(propertyName, "propertyName cannot be empty");
 
         final JsonPrimitive jp = jo.getAsJsonPrimitive(propertyName);
@@ -332,7 +329,6 @@ public class NeeoUtil {
      */
     @Nullable
     public static Integer getInt(JsonObject jo, String propertyName) {
-        Objects.requireNonNull(jo, "jo cannot be null");
         requireNotEmpty(propertyName, "propertyName cannot be empty");
 
         final JsonPrimitive jp = jo.getAsJsonPrimitive(propertyName);
@@ -348,7 +344,6 @@ public class NeeoUtil {
      */
     @Nullable
     static Command getEnum(Class<? extends Command> cmd, String enumName) {
-        Objects.requireNonNull(cmd, "cmd cannot be null");
         requireNotEmpty(enumName, "enumName cannot be null");
 
         final Command[] cmdEnums = cmd.getEnumConstants();
@@ -369,7 +364,6 @@ public class NeeoUtil {
      * @return always {@link NeeoDeviceType#ACCESSOIRE}
      */
     static NeeoDeviceType guessType(Thing thing) {
-        Objects.requireNonNull(thing, "thing cannot be null");
         return NeeoDeviceType.ACCESSOIRE;
     }
 
@@ -441,8 +435,6 @@ public class NeeoUtil {
      * @return the unique label
      */
     public static String getUniqueLabel(Set<String> labels, String itemLabel) {
-        Objects.requireNonNull(labels, "labels cannot be null");
-
         String label = itemLabel.isEmpty() ? "NA" : itemLabel;
         int idx = 0;
         if (labels.contains(label)) {
@@ -465,8 +457,6 @@ public class NeeoUtil {
      */
     @Nullable
     public static String getGroupLabel(ThingType thingType, @Nullable String groupId) {
-        Objects.requireNonNull(thingType, "thingType cannot be null");
-
         if (groupId != null) {
             for (ChannelGroupDefinition cgd : thingType.getChannelGroupDefinitions()) {
                 if (Objects.equals(groupId, cgd.getId())) {

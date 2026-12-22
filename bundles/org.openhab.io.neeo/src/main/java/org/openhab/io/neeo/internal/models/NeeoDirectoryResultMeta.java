@@ -12,8 +12,6 @@
  */
 package org.openhab.io.neeo.internal.models;
 
-import java.util.Objects;
-
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 
@@ -54,7 +52,6 @@ public class NeeoDirectoryResultMeta {
      */
     public NeeoDirectoryResultMeta(int totalItems, int totalMatchingItems, NeeoDirectoryRequest current,
             @Nullable NeeoDirectoryRequest previous, @Nullable NeeoDirectoryRequest next) {
-        Objects.requireNonNull(current, "current cannot be null");
         if (totalItems < 0) {
             throw new IllegalArgumentException("totalItems must be >= 0");
         }
