@@ -219,7 +219,7 @@ You may either choose an existing openHAB item or create a new 'virtual' thing b
 The following action can then be performed:
 
 1. Press the "+" (or "-") icon to see/hide the items for the thing.
-1. Press the "i" button to see information about the thing (online status, etc).
+1. Press the "i" button to see information about the thing (online status, driver version, etc).
 1. [Virtual things] Modify the device name.
 1. Specify or choose the NEEO device type for the openHAB thing.
 1. [Virtual things] Press the "+" icon to add new items to the device.
