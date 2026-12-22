@@ -34,7 +34,7 @@ The devices support the following channels:
 | title            | String      | R          | no       | Title of the song currently playing.                                                                           |
 | artist           | String      | R          | no       | Name of the artist currently playing.                                                                          |
 | album            | String      | R          | no       | Name of the album currently playing.                                                                           |
-| volume           | Dimmer      | RW         | no       | Set or get the master volume.                                                                                  |
+| volume           | Dimmer      | RW         | no       | Set or get the master volume. INCREASE and DECREASE use the step set in Volumio.                               |
 | mute             | Switch      | RW         | no       | Mute or unmute.                                                                                                |
 | player           | Player      | RW         | no       | Control the state of the Volumio Player.                                                                       |
 | stop             | Switch      | RW         | no       | Send ON to stop the player. The state is ON while the player is stopped.                                       |

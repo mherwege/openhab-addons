@@ -148,6 +148,15 @@ public class VolumioService {
         socket.emit(VolumioCommands.VOLUME, level.intValue());
     }
 
+    /**
+     * Change the volume with the step set in Volumio
+     *
+     * @param increase true to increase, false to decrease
+     */
+    public void stepVolume(boolean increase) {
+        socket.emit(VolumioCommands.VOLUME, increase ? "+" : "-");
+    }
+
     public void setMute(boolean mute) {
         socket.emit(mute ? VolumioCommands.MUTE : VolumioCommands.UNMUTE);
     }

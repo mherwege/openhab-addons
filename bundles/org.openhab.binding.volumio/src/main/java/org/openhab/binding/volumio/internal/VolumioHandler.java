@@ -20,6 +20,7 @@ import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
@@ -33,6 +34,7 @@ import org.openhab.binding.volumio.internal.mapping.VolumioServiceTypes;
 import org.openhab.binding.volumio.internal.mapping.VolumioState;
 import org.openhab.core.io.net.http.HttpUtil;
 import org.openhab.core.library.types.DecimalType;
+import org.openhab.core.library.types.IncreaseDecreaseType;
 import org.openhab.core.library.types.NextPreviousType;
 import org.openhab.core.library.types.OnOffType;
 import org.openhab.core.library.types.PercentType;
@@ -485,6 +487,8 @@ public class VolumioHandler extends BaseThingHandler {
 
         if (command instanceof PercentType commandAsPercentType) {
             volumioLocal.setVolume(commandAsPercentType);
+        } else if (command instanceof IncreaseDecreaseType) {
+            volumioLocal.stepVolume(command == IncreaseDecreaseType.INCREASE);
         } else {
             logger.error("Command is not handled");
         }
@@ -915,8 +919,10 @@ public class VolumioHandler extends BaseThingHandler {
                     return;
                 }
                 channelStates.remove(channelId);
-                updateChannels(currentState.getChannelStates());
-                updateChannels(currentState.getPositionStates(System.nanoTime()));
+                Map<String, State> states = new HashMap<>(currentState.getChannelStates());
+                states.putAll(currentState.getPositionStates(System.nanoTime()));
+                states.keySet().retainAll(Set.of(channelId));
+                updateChannels(states);
             }
         }
     }
