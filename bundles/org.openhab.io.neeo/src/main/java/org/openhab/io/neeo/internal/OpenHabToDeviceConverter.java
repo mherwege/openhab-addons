@@ -113,14 +113,10 @@ class OpenHabToDeviceConverter {
                     type = NeeoCapabilityType.guessType(channelType);
                 }
 
-                final Set<Item> linkedItems = context.getItemChannelLinkRegistry().getLinkedItems(uid);
-                if (linkedItems != null) {
-                    for (Item item : linkedItems) {
-                        channels.addAll(NeeoDeviceChannel.from(item, channel, channelType, type, existingLabels));
-                    }
+                for (Item item : context.getItemChannelLinkRegistry().getLinkedItems(uid)) {
+                    channels.addAll(NeeoDeviceChannel.from(item, channel, channelType, type, existingLabels));
                 }
             }
-
         }
 
         if (channels.isEmpty()) {

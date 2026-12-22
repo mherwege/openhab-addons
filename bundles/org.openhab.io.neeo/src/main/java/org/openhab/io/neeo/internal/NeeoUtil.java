@@ -46,7 +46,6 @@ import org.openhab.io.neeo.internal.models.NeeoThingUID;
 import org.openhab.io.neeo.internal.serialization.ChannelUIDSerializer;
 import org.openhab.io.neeo.internal.serialization.ItemSubTypeSerializer;
 import org.openhab.io.neeo.internal.serialization.ListUiActionSerializer;
-import org.openhab.io.neeo.internal.serialization.NeeoBrainDeviceSerializer;
 import org.openhab.io.neeo.internal.serialization.NeeoCapabilityTypeSerializer;
 import org.openhab.io.neeo.internal.serialization.NeeoDeviceChannelKindSerializer;
 import org.openhab.io.neeo.internal.serialization.NeeoDeviceChannelSerializer;
@@ -94,7 +93,7 @@ public class NeeoUtil {
     /**
      * Builds and returns a {@link GsonBuilder} suitable to serialize a {@link NeeoDevice}. Will call
      * {@link #createGsonBuilder()} and then add a number of NEEO specific serializers. This will use the
-     * {@link NeeoDeviceSerializer} - do not use this call if you need a {@link NeeoBrainDeviceSerializer}. This call
+     * {@link NeeoDeviceSerializer} - do not use this call if you need a {@code NeeoBrainDeviceSerializer}. This call
      * will simply call {@link #createNeeoDeviceGsonBuilder(NeeoService, ServiceContext)} with a null service and
      * context
      *
@@ -108,7 +107,7 @@ public class NeeoUtil {
      * Builds and returns a {@link GsonBuilder} suitable to serialize a {@link NeeoDevice} using the specified
      * {@link NeeoService} and {@link ServiceContext}. Will call {@link #createGsonBuilder()} and then add a number of
      * NEEO specific serializers. This will use the {@link NeeoDeviceSerializer} - do not use this call if you need a
-     * {@link NeeoBrainDeviceSerializer}
+     * {@code NeeoBrainDeviceSerializer}
      *
      * @param service a possibly null {@link NeeoService}
      * @param context a possibly null {@link ServiceContext}

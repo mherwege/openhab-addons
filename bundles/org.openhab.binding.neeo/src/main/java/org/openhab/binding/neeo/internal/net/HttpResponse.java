@@ -46,9 +46,8 @@ public class HttpResponse {
      * Instantiates a new http response from the {@link ContentResponse}.
      *
      * @param refreshResponse the non-null response
-     * @throws IOException Signals that an I/O exception has occurred.
      */
-    HttpResponse(ContentResponse refreshResponse) throws IOException {
+    HttpResponse(ContentResponse refreshResponse) {
         Objects.requireNonNull(refreshResponse, "response cannot be null");
 
         httpStatus = refreshResponse.getStatus();

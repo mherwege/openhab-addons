@@ -39,7 +39,6 @@ import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.eclipse.jetty.client.HttpClient;
 import org.openhab.core.common.ThreadPoolManager;
-import org.openhab.core.io.transport.mdns.MDNSClient;
 import org.openhab.io.neeo.internal.NeeoApi;
 import org.openhab.io.neeo.internal.NeeoConstants;
 import org.openhab.io.neeo.internal.NeeoUtil;
@@ -122,7 +121,7 @@ public class MdnsBrainDiscovery extends AbstractBrainDiscovery {
     /**
      * Starts discovery by
      * <ol>
-     * <li>Listening to future service announcements from the {@link MDNSClient}</li>
+     * <li>Listening to future service announcements from the mDNS client</li>
      * <li>Getting a list of all current announcements</li>
      * </ol>
      *

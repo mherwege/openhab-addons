@@ -12,7 +12,6 @@
  */
 package org.openhab.binding.neeo.internal.net;
 
-import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Objects;
@@ -65,7 +64,7 @@ public class HttpRequest implements AutoCloseable {
             request.timeout(10, TimeUnit.SECONDS);
             ContentResponse refreshResponse = request.send();
             return new HttpResponse(refreshResponse);
-        } catch (IOException | IllegalStateException e) {
+        } catch (IllegalStateException e) {
             return new HttpResponse(HttpStatus.SERVICE_UNAVAILABLE_503, e.getMessage());
         } catch (InterruptedException | TimeoutException | ExecutionException e) {
             logger.debug("An exception occurred while invoking a HTTP request: '{}'", e.getMessage());
@@ -101,7 +100,7 @@ public class HttpRequest implements AutoCloseable {
             ContentResponse refreshResponse = request.send();
             return new HttpResponse(refreshResponse);
             // IllegalArgumentException catches issues with the URI being invalid as well
-        } catch (IOException | IllegalStateException | IllegalArgumentException e) {
+        } catch (IllegalStateException | IllegalArgumentException e) {
             return new HttpResponse(HttpStatus.SERVICE_UNAVAILABLE_503, e.getMessage());
         } catch (URISyntaxException e) {
             return new HttpResponse(HttpStatus.NOT_ACCEPTABLE_406, e.getMessage());

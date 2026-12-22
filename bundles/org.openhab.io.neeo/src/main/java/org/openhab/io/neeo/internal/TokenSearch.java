@@ -19,7 +19,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
-import org.eclipse.jdt.annotation.NonNull;
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.openhab.core.addon.AddonInfo;
 import org.openhab.core.thing.Thing;
@@ -90,7 +89,7 @@ public class TokenSearch {
     public Result search(String query) {
         NeeoUtil.requireNotEmpty(query, "query cannot be empty");
 
-        final List<TokenScore<NeeoDevice>> results = new ArrayList<>();
+        final List<TokenScore> results = new ArrayList<>();
         final String[] needles = StringUtils.split(query, String.valueOf(DELIMITER));
         int maxScore = -1;
 
@@ -107,7 +106,7 @@ public class TokenSearch {
                     score += search(location, needles);
                 }
 
-                final Map<@NonNull String, String> properties = thing.getProperties();
+                final Map<String, String> properties = thing.getProperties();
                 final String vendor = properties.get(Thing.PROPERTY_VENDOR);
                 if (vendor != null && !vendor.isEmpty()) {
                     score += search(vendor, needles);
@@ -126,7 +125,7 @@ public class TokenSearch {
 
             maxScore = Math.max(maxScore, score);
 
-            results.add(new TokenScore<>(score, device));
+            results.add(new TokenScore(score, device));
         }
 
         return new Result(applyThreshold(results, maxScore, threshold), maxScore);
@@ -188,17 +187,16 @@ public class TokenSearch {
      * @param threshold the threshold
      * @return the list passing the threshold
      */
-    private List<TokenScore<NeeoDevice>> applyThreshold(List<TokenScore<NeeoDevice>> collection, int maxScore,
-            double threshold) {
+    private List<TokenScore> applyThreshold(List<TokenScore> collection, int maxScore, double threshold) {
         Objects.requireNonNull(collection, "collection cannot be null");
 
         final double normalizedScore = 1d / maxScore;
-        final List<TokenScore<NeeoDevice>> results = new ArrayList<>();
+        final List<TokenScore> results = new ArrayList<>();
 
-        for (TokenScore<NeeoDevice> ts : collection) {
+        for (TokenScore ts : collection) {
             double score = 1 - ts.getScore() * normalizedScore;
             if (score <= threshold) {
-                results.add(new TokenScore<>(score, ts.getItem()));
+                results.add(new TokenScore(score, ts.getItem()));
             }
         }
 
@@ -217,7 +215,7 @@ public class TokenSearch {
         private final int maxScore;
 
         /** Filtered list of devices */
-        private final List<TokenScore<NeeoDevice>> devices;
+        private final List<TokenScore> devices;
 
         /**
          * Constructs the result from the devices and max score
@@ -225,7 +223,7 @@ public class TokenSearch {
          * @param devices a non-null, potentially empty filtered list of devices
          * @param maxScore the maximum score (negative if there are no matching devices)
          */
-        private Result(List<TokenScore<NeeoDevice>> devices, int maxScore) {
+        private Result(List<TokenScore> devices, int maxScore) {
             Objects.requireNonNull(devices, "devices must not be null");
             this.devices = devices;
             this.maxScore = maxScore;
@@ -246,7 +244,7 @@ public class TokenSearch {
          *
          * @return a non-null, possibly empty list of devices
          */
-        public List<TokenScore<NeeoDevice>> getDevices() {
+        public List<TokenScore> getDevices() {
             return devices;
         }
     }

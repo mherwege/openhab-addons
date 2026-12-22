@@ -465,15 +465,17 @@ All data used by the integration is stored under the "userdata/neeo" directory (
 You may backup and restore these files as needed.
 If you restore the directory, you will likely need to restart openHAB for the new file contents to be applied.
 
-There are three files being stored by the integration:
+There are three files being stored by the integration.
 
-1. discoveredbrains.json will contain the brains that are discovered or manually added from the 'brains' tab.
+The file `discoveredbrains.json` contains the brains that are discovered or manually added from the 'brains' tab.
 As brains are discovered, manually added, or removed, this file will be updated.
-1. neeodefinitions.json will contain the device mappings defined on the 'things' tab.
+
+The file `neeodefinitions.json` contains the device mappings defined on the 'things' tab.
 As definitions are saved, this file will be updated.
-1. driverversions.json will contain the highest driver version used for each thing.
+
+The file `driverversions.json` contains the highest driver version used for each thing.
 The brain only picks up changes to a device when its driver version increases, so the version is kept when a device mapping is deleted.
-If this file is removed, it will be recreated from neeodefinitions.json, but the versions of deleted mappings are lost.
+If this file is removed, it will be recreated from `neeodefinitions.json`, but the versions of deleted mappings are lost.
 
 ## Firmware
 

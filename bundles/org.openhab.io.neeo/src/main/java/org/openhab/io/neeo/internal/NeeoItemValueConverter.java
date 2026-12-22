@@ -159,7 +159,7 @@ public class NeeoItemValueConverter {
                     itemValue = ((Type) state).format(format);
                 } catch (IllegalArgumentException e) {
                     logger.warn("Exception while formatting value '{}' of item {} with format '{}': {}", state,
-                            channel == null ? "null" : channel.getItemName(), format, e.getMessage());
+                            channel.getItemName(), format, e.getMessage());
                     itemValue = "(Error)";
                 }
             } else {

@@ -18,19 +18,18 @@ import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 
 /**
- * The model represents a token score for a given item (as defined by tokensearch.js)
+ * The model represents a token score for a device (as defined by tokensearch.js)
  *
  * @author Tim Roberts - Initial Contribution
- * @param <T> the type that will be scored
  */
 @NonNullByDefault
-public class TokenScore<T> implements Comparable<TokenScore<T>> {
+public class TokenScore implements Comparable<TokenScore> {
 
     /** The score */
     private final double score;
 
     /** The item being scored */
-    private final T item;
+    private final NeeoDevice item;
 
     /**
      * Creates a new token score
@@ -38,7 +37,7 @@ public class TokenScore<T> implements Comparable<TokenScore<T>> {
      * @param score the score
      * @param item the non-null item
      */
-    public TokenScore(double score, T item) {
+    public TokenScore(double score, NeeoDevice item) {
         Objects.requireNonNull(item, "item cannot be null");
 
         this.score = score;
@@ -59,12 +58,12 @@ public class TokenScore<T> implements Comparable<TokenScore<T>> {
      *
      * @return the item
      */
-    public T getItem() {
+    public NeeoDevice getItem() {
         return item;
     }
 
     @Override
-    public int compareTo(@Nullable TokenScore<T> o) {
+    public int compareTo(@Nullable TokenScore o) {
         if (o == null) {
             return 1;
         }
@@ -72,9 +71,6 @@ public class TokenScore<T> implements Comparable<TokenScore<T>> {
         int i = Double.compare(o.score, score);
 
         if (i == 0) {
-            if (o.item == null) {
-                return 1;
-            }
             i = o.item.toString().compareTo(item.toString());
         }
         return i;

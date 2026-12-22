@@ -182,7 +182,7 @@ public class NeeoDeviceSerializer implements JsonSerializer<NeeoDevice>, JsonDes
                                 if (groupLabel != null && !groupLabel.isEmpty()) {
                                     final JsonElement itemLabel = jo.remove("itemLabel");
                                     jo.addProperty("itemLabel", groupLabel + "#" + itemLabel.getAsString());
-                                } else if (groupId != null && !groupId.isEmpty()) {
+                                } else if (!groupId.isEmpty()) {
                                     // have a groupid but no group definition found (usually error on binding)
                                     // just default to "Others".
                                     final JsonElement itemLabel = jo.remove("itemLabel");

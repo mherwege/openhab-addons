@@ -247,7 +247,7 @@ public class NeeoBrainSearchService extends DefaultServletService {
 
         final List<TokenScoreResult<NeeoDevice>> searchItems = new ArrayList<>();
 
-        for (TokenScore<NeeoDevice> ts : searchResult.getDevices()) {
+        for (TokenScore ts : searchResult.getDevices()) {
             final NeeoDevice device = ts.getItem();
             final TokenScoreResult<NeeoDevice> result = new TokenScoreResult<>(device, searchItems.size(),
                     ts.getScore(), searchResult.getMaxScore());

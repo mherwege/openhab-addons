@@ -83,23 +83,9 @@ public class NeeoService implements EventSubscriber, NetworkAddressChangeListene
     /** The logger */
     private final Logger logger = LoggerFactory.getLogger(NeeoService.class);
 
-    /**
-     * This is the context created in the activate method (and nulled in the deactivate method) that will provide the
-     * context to all services for all servlets
-     */
+    /** The context provided to all services for all servlets */
     private final ServiceContext context;
 
-    // The following services are set by openHAB via the getter/setters
-    private final HttpService httpService;
-    private final ItemRegistry itemRegistry;
-    private final AddonInfoRegistry bindingInfoRegistry;
-    private final ThingRegistry thingRegistry;
-    private final ThingTypeRegistry thingTypeRegistry;
-    private final ItemChannelLinkRegistry itemChannelLinkRegistry;
-    private final ChannelTypeRegistry channelTypeRegistry;
-    private final MDNSClient mdnsClient;
-    private final EventPublisher eventPublisher;
-    private final NetworkAddressService networkAddressService;
     private final HttpClientFactory httpClientFactory;
     private final HttpClient httpClient;
 
@@ -112,7 +98,7 @@ public class NeeoService implements EventSubscriber, NetworkAddressChangeListene
     private final List<NeeoBrainServlet> servlets = new CopyOnWriteArrayList<>();
 
     /** The brain discovery service */
-    private @Nullable BrainDiscovery discovery;
+    private final BrainDiscovery discovery;
 
     /** The discovery listener to the brain discovery service */
     private final DiscoveryListener discoveryListener = new DiscoveryListener() {
@@ -151,49 +137,31 @@ public class NeeoService implements EventSubscriber, NetworkAddressChangeListene
             @Reference MDNSClient mdnsClient, @Reference EventPublisher eventPublisher,
             @Reference NetworkAddressService networkAddressService, @Reference HttpClientFactory httpClientFactory,
             @Reference AuthFilter authFilter) {
-        this.httpService = httpService;
-        this.itemRegistry = itemRegistry;
-        this.bindingInfoRegistry = addonInfoRegistry;
-        this.channelTypeRegistry = channelTypeRegistry;
-        this.thingRegistry = thingRegistry;
-        this.thingTypeRegistry = thingTypeRegistry;
-        this.itemChannelLinkRegistry = itemChannelLinkRegistry;
-        this.mdnsClient = mdnsClient;
-        this.eventPublisher = eventPublisher;
-        this.networkAddressService = networkAddressService;
         this.httpClientFactory = httpClientFactory;
         this.httpClient = httpClientFactory.getCommonHttpClient();
 
         logger.debug("Neeo Service activated");
-        final ServiceContext localContext = new ServiceContext(componentContext, validate(httpService, "httpService"),
-                validate(itemRegistry, "itemRegistry"), validate(addonInfoRegistry, "addonInfoRegistry"),
-                validate(thingRegistry, "thingRegistry"), validate(thingTypeRegistry, "thingTypeRegistry"),
-                validate(itemChannelLinkRegistry, "itemChannelLinkRegistry"),
-                validate(channelTypeRegistry, "channelTypeRegistry"), validate(mdnsClient, "mdnsClient"),
-                validate(eventPublisher, "eventPublisher"), validate(networkAddressService, "networkAddressService"));
-
-        context = localContext;
-        discovery = new MdnsBrainDiscovery(localContext, httpClient);
+        context = new ServiceContext(componentContext, httpService, itemRegistry, addonInfoRegistry, thingRegistry,
+                thingTypeRegistry, itemChannelLinkRegistry, channelTypeRegistry, mdnsClient, eventPublisher,
+                networkAddressService);
+        discovery = new MdnsBrainDiscovery(context, httpClient);
         discovery.addListener(discoveryListener);
 
         try {
-            dashboardServlet = new NeeoDashboardServlet(this, DASHBOARD_URL, localContext, authFilter);
+            final NeeoDashboardServlet servlet = new NeeoDashboardServlet(this, DASHBOARD_URL, context, authFilter);
+            dashboardServlet = servlet;
 
-            localContext.getHttpService().registerServlet(DASHBOARD_URL, dashboardServlet, new Hashtable<>(),
-                    localContext.getHttpService().createDefaultHttpContext());
+            httpService.registerServlet(DASHBOARD_URL, servlet, new Hashtable<>(),
+                    httpService.createDefaultHttpContext());
 
-            localContext.getHttpService().registerResources(NeeoConstants.WEBAPP_PREFIX, "web",
-                    localContext.getHttpService().createDefaultHttpContext());
+            httpService.registerResources(NeeoConstants.WEBAPP_PREFIX, "web", httpService.createDefaultHttpContext());
             logger.debug("Started NEEO Dashboard tile at {}", NeeoConstants.WEBAPP_PREFIX);
         } catch (ServletException | NamespaceException e) {
             logger.debug("Exception starting status servlet: {}", e.getMessage(), e);
         }
 
         // Start discovery and re-discover those that we already found
-        BrainDiscovery localDiscovery = discovery;
-        if (localDiscovery != null) {
-            localDiscovery.startDiscovery();
-        }
+        discovery.startDiscovery();
     }
 
     /**
@@ -219,20 +187,6 @@ public class NeeoService implements EventSubscriber, NetworkAddressChangeListene
     };
 
     /**
-     * Helper method to validate that the specific item wasn't null and convert it's type to a non-nullable type
-     *
-     * @param t the type to validate
-     * @param name a non-null, non-empty name
-     * @return the non-null type
-     */
-    private static <T> T validate(@Nullable T t, String name) {
-        if (t == null) {
-            throw new IllegalStateException(name + " was not instantiated");
-        }
-        return t;
-    }
-
-    /**
      * Deactivate the service
      *
      * @param componentContext the component context (ignored)
@@ -241,32 +195,27 @@ public class NeeoService implements EventSubscriber, NetworkAddressChangeListene
     public void deactivate(ComponentContext componentContext) {
         logger.debug("Neeo Service deactivated");
 
-        final BrainDiscovery localDiscovery = discovery;
-        if (localDiscovery != null) {
-            localDiscovery.removeListener(discoveryListener);
-            localDiscovery.close();
+        discovery.removeListener(discoveryListener);
+        discovery.close();
+
+        context.getDefinitions().save();
+
+        final HttpService service = context.getHttpService();
+        for (NeeoBrainServlet servlet : servlets) {
+            service.unregister(NeeoUtil.getServletUrl(servlet.getBrainStatus().getBrainId()));
+            NeeoUtil.close(servlet);
         }
+        servlets.clear();
 
-        final ServiceContext localContext = context;
-        if (localContext != null) {
-            localContext.getDefinitions().save();
+        // Unregister explicitly instead of relying on the cleanup when the HttpService is released: Pax Web then
+        // leaves all but one of the servlets of this bundle mapped in Jetty, so the next activation fails with
+        // "Multiple servlets map to path" and the shared "/" context can no longer be started.
+        unregisterAlias(service, DASHBOARD_URL);
+        unregisterAlias(service, NeeoConstants.WEBAPP_PREFIX);
 
-            final HttpService service = localContext.getHttpService();
-            for (NeeoBrainServlet servlet : servlets) {
-                service.unregister(NeeoUtil.getServletUrl(servlet.getBrainStatus().getBrainId()));
-                NeeoUtil.close(servlet);
-            }
-            servlets.clear();
-
-            // Unregister explicitly instead of relying on the cleanup when the HttpService is released: Pax Web then
-            // leaves all but one of the servlets of this bundle mapped in Jetty, so the next activation fails with
-            // "Multiple servlets map to path" and the shared "/" context can no longer be started.
-            unregisterAlias(service, DASHBOARD_URL);
-            unregisterAlias(service, NeeoConstants.WEBAPP_PREFIX);
-        }
-
-        if (dashboardServlet != null) {
-            dashboardServlet.close();
+        final NeeoDashboardServlet localDashboardServlet = dashboardServlet;
+        if (localDashboardServlet != null) {
+            localDashboardServlet.close();
             dashboardServlet = null;
         }
 
@@ -292,30 +241,27 @@ public class NeeoService implements EventSubscriber, NetworkAddressChangeListene
         Objects.requireNonNull(sysInfo, "sysInfo cannot be null");
         Objects.requireNonNull(ipAddress, "ipAddress cannot be null");
 
-        final ServiceContext localContext = context;
-        if (localContext != null) {
-            final String servletUrl = NeeoUtil.getServletUrl(sysInfo.getHostname());
+        final String servletUrl = NeeoUtil.getServletUrl(sysInfo.getHostname());
 
-            if (getServletByUrl(servletUrl) == null) {
-                logger.debug("Brain discovered: {} at {} and starting servlet at {}", sysInfo.getHostname(), ipAddress,
-                        servletUrl);
-                try {
-                    final NeeoBrainServlet newServlet = NeeoBrainServlet.create(localContext, servletUrl,
-                            sysInfo.getHostname(), ipAddress, httpClient, httpClientFactory);
-                    servlets.add(newServlet);
+        if (getServletByUrl(servletUrl) == null) {
+            logger.debug("Brain discovered: {} at {} and starting servlet at {}", sysInfo.getHostname(), ipAddress,
+                    servletUrl);
+            try {
+                final NeeoBrainServlet newServlet = NeeoBrainServlet.create(context, servletUrl, sysInfo.getHostname(),
+                        ipAddress, httpClient, httpClientFactory);
+                servlets.add(newServlet);
 
-                    Hashtable<Object, Object> initParams = new Hashtable<>();
-                    initParams.put("servlet-name", servletUrl);
+                Hashtable<Object, Object> initParams = new Hashtable<>();
+                initParams.put("servlet-name", servletUrl);
 
-                    localContext.getHttpService().registerServlet(servletUrl, newServlet, initParams,
-                            localContext.getHttpService().createDefaultHttpContext());
-                    logger.debug("Started NEEO Listener at {}", servletUrl);
-                } catch (NamespaceException | ServletException | IOException e) {
-                    logger.error("Error during servlet startup", e);
-                }
-            } else {
-                logger.debug("Brain servlet with URL of {} already exists - ignored", servletUrl);
+                context.getHttpService().registerServlet(servletUrl, newServlet, initParams,
+                        context.getHttpService().createDefaultHttpContext());
+                logger.debug("Started NEEO Listener at {}", servletUrl);
+            } catch (NamespaceException | ServletException | IOException e) {
+                logger.error("Error during servlet startup", e);
             }
+        } else {
+            logger.debug("Brain servlet with URL of {} already exists - ignored", servletUrl);
         }
     }
 
@@ -330,13 +276,12 @@ public class NeeoService implements EventSubscriber, NetworkAddressChangeListene
         final String servletUrl = NeeoUtil.getServletUrl(sysInfo.getHostname());
 
         final NeeoBrainServlet servlet = getServletByUrl(servletUrl);
-        final ServiceContext localContext = context;
 
-        if (servlet == null || localContext == null) {
+        if (servlet == null) {
             logger.debug("Tried to remove a servlet for {} but none were found - ignored.", servletUrl);
         } else {
             servlets.remove(servlet);
-            localContext.getHttpService().unregister(NeeoUtil.getServletUrl(servlet.getBrainStatus().getBrainId()));
+            context.getHttpService().unregister(NeeoUtil.getServletUrl(servlet.getBrainStatus().getBrainId()));
             NeeoUtil.close(servlet);
             logger.debug("Servlet at {} was successfully removed", servletUrl);
         }
@@ -351,12 +296,7 @@ public class NeeoService implements EventSubscriber, NetworkAddressChangeListene
     public boolean addBrain(String ipAddress) {
         NeeoUtil.requireNotEmpty(ipAddress, "ipAddress cannot be empty");
 
-        final BrainDiscovery localDiscovery = discovery;
-        if (localDiscovery == null) {
-            return false;
-        } else {
-            return localDiscovery.addDiscovered(ipAddress);
-        }
+        return discovery.addDiscovered(ipAddress);
     }
 
     /**
@@ -373,13 +313,7 @@ public class NeeoService implements EventSubscriber, NetworkAddressChangeListene
             return false;
         }
 
-        final String servletUrl = servlet.getServletUrl();
-        final BrainDiscovery localDiscovery = discovery;
-        if (localDiscovery == null) {
-            return false;
-        } else {
-            return localDiscovery.removeDiscovered(servletUrl);
-        }
+        return discovery.removeDiscovered(servlet.getServletUrl());
     }
 
     /**

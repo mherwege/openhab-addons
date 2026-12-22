@@ -21,9 +21,10 @@ import java.net.Socket;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Stack;
 import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -79,7 +80,7 @@ public class NeeoApi implements AutoCloseable {
 
     private final HttpClientFactory httpClientFactory;
 
-    private Stack httpClientStack = new Stack<HttpClient>();
+    private final Deque<HttpClient> httpClientStack = new ArrayDeque<>();
 
     private int httpClientId = 0;
 
@@ -576,7 +577,7 @@ public class NeeoApi implements AutoCloseable {
             return httpClient;
         } else {
             logger.debug("getHttpClient popped a client from the stack for brain {} depth {}", brainId, stackSize);
-            return (HttpClient) httpClientStack.pop();
+            return httpClientStack.pop();
         }
     }
 
@@ -586,12 +587,22 @@ public class NeeoApi implements AutoCloseable {
             logger.debug("getHttpClient returned a client for brain {} depth {}", brainId, stackSize);
             httpClientStack.push(httpClient);
         } else {
-            try {
-                logger.debug("getHttpClient destroyed a client for brain {}", brainId);
-                httpClient.stop();
-            } catch (Exception e) {
-                logger.debug("Exception while stopping HttpClient: {}", e.getMessage(), e);
-            }
+            logger.debug("getHttpClient destroyed a client for brain {}", brainId);
+            stopHttpClient(httpClient);
+        }
+    }
+
+    private synchronized void stopHttpClients() {
+        while (!httpClientStack.isEmpty()) {
+            stopHttpClient(httpClientStack.pop());
+        }
+    }
+
+    private void stopHttpClient(HttpClient httpClient) {
+        try {
+            httpClient.stop();
+        } catch (Exception e) {
+            logger.debug("Exception while stopping HttpClient: {}", e.getMessage(), e);
         }
     }
 
@@ -603,17 +614,17 @@ public class NeeoApi implements AutoCloseable {
      */
     public void notify(String msg) throws IOException {
         if (isConnected()) {
-            HttpClient httpClient = getHttpClient();
-            final HttpRequest rqst = new HttpRequest(httpClient);
-            logger.debug("Sending Notification to brain ({}): {}", brainId, msg);
-            final HttpResponse resp = rqst.sendPostJsonCommand(brainUrl + NeeoConstants.NOTIFICATION, msg);
-            if (resp.getHttpCode() != HttpStatus.OK_200) {
-                returnHttpClient(httpClient);
-                throw resp.createException();
-            } else {
+            final HttpClient httpClient = getHttpClient();
+            try (HttpRequest rqst = new HttpRequest(httpClient)) {
+                logger.debug("Sending Notification to brain ({}): {}", brainId, msg);
+                final HttpResponse resp = rqst.sendPostJsonCommand(brainUrl + NeeoConstants.NOTIFICATION, msg);
+                if (resp.getHttpCode() != HttpStatus.OK_200) {
+                    throw resp.createException();
+                }
                 logger.debug("Response from brain ({}): {} - {}", brainId, resp.getHttpCode(), resp.getContent());
+            } finally {
+                returnHttpClient(httpClient);
             }
-            returnHttpClient(httpClient);
         } else {
             logger.debug("Notification ignored - brain not connected");
         }
@@ -696,13 +707,7 @@ public class NeeoApi implements AutoCloseable {
         NeeoUtil.cancel(connect.getAndSet(null));
 
         try {
-            int stackSize = httpClientStack.size();
-            while (stackSize > 0) {
-                HttpClient httpClient = (HttpClient) httpClientStack.pop();
-                httpClient.stop();
-                httpClient = null;
-                stackSize--;
-            }
+            stopHttpClients();
             deregisterApi();
         } catch (Exception e) {
             logger.debug("Exception while deregistring api during close - ignoring: {}", e.getMessage(), e);

@@ -21,7 +21,6 @@ import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.core.events.Event;
 import org.openhab.core.events.EventFilter;
-import org.openhab.io.neeo.NeeoService;
 import org.openhab.io.neeo.internal.servletservices.ServletService;
 import org.openhab.io.neeo.internal.util.StringUtils;
 import org.slf4j.Logger;
@@ -210,7 +209,7 @@ public abstract class AbstractServlet extends HttpServlet implements AutoCloseab
     }
 
     /**
-     * Called to have the servlet receive and handle an event (from {@link NeeoService}). The servlet will simply
+     * Called to have the servlet receive and handle an event (from the NEEO service). The servlet will simply
      * delegate the event to each {@link ServletService} until one of the services handles the event
      *
      * @param event the non-null event

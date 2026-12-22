@@ -19,7 +19,6 @@ import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.concurrent.ScheduledExecutorService;
 
-import org.eclipse.jdt.annotation.NonNull;
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.eclipse.jetty.client.HttpClient;
@@ -33,7 +32,6 @@ import org.openhab.core.items.events.ItemEventFactory;
 import org.openhab.core.items.events.ItemStateChangedEvent;
 import org.openhab.core.library.types.OnOffType;
 import org.openhab.core.thing.ChannelUID;
-import org.openhab.core.thing.ThingUID;
 import org.openhab.core.thing.events.ChannelTriggeredEvent;
 import org.openhab.core.thing.events.ThingEventFactory;
 import org.openhab.core.transform.TransformationException;
@@ -325,7 +323,7 @@ public class NeeoBrainService extends DefaultServletService {
     }
 
     /**
-     * Handle unsubscribing from a device by removing all device keys for the related {@link ThingUID}
+     * Handle unsubscribing from a device by removing all device keys for the related {@link NeeoThingUID}
      *
      * @param resp the non-null response to write to
      * @param adapterName the non-empty adapter name
@@ -348,7 +346,7 @@ public class NeeoBrainService extends DefaultServletService {
     }
 
     /**
-     * Handle subscribe to a device by adding the device key to the API for the related {@link ThingUID}
+     * Handle subscribe to a device by adding the device key to the API for the related {@link NeeoThingUID}
      *
      * @param resp the non-null response to write to
      * @param adapterName the non-empty adapter name
@@ -480,9 +478,8 @@ public class NeeoBrainService extends DefaultServletService {
      *
      * @return a non-null {@link EventFilter}
      */
-    @NonNull
     @Override
-    public EventFilter getEventFilter() {
+    public @Nullable EventFilter getEventFilter() {
         return new EventFilter() {
 
             @Override

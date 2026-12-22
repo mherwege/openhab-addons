@@ -114,16 +114,14 @@ public class NeeoDeviceChannelSerializer
 
                 for (ChannelUID channelUid : localContext.getItemChannelLinkRegistry()
                         .getBoundChannels(chnl.getItemName())) {
-                    if (channelUid != null) {
-                        jo.addProperty("groupId", channelUid.getGroupId());
-                        final Channel channel = localContext.getThingRegistry().getChannel(channelUid);
-                        if (channel != null) {
-                            final ChannelType channelType = localContext.getChannelTypeRegistry()
-                                    .getChannelType(channel.getChannelTypeUID());
-                            final StateDescription sd = channelType == null ? null : channelType.getState();
-                            if (sd != null) {
-                                isReadOnly = sd.isReadOnly();
-                            }
+                    jo.addProperty("groupId", channelUid.getGroupId());
+                    final Channel channel = localContext.getThingRegistry().getChannel(channelUid);
+                    if (channel != null) {
+                        final ChannelType channelType = localContext.getChannelTypeRegistry()
+                                .getChannelType(channel.getChannelTypeUID());
+                        final StateDescription sd = channelType == null ? null : channelType.getState();
+                        if (sd != null) {
+                            isReadOnly = sd.isReadOnly();
                         }
                     }
                 }

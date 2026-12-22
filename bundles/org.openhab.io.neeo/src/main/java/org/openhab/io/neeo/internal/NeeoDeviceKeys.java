@@ -25,7 +25,6 @@ import java.util.stream.Collectors;
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jetty.client.HttpClient;
 import org.eclipse.jetty.http.HttpStatus;
-import org.openhab.core.thing.ThingUID;
 import org.openhab.io.neeo.internal.models.NeeoThingUID;
 import org.openhab.io.neeo.internal.net.HttpRequest;
 import org.openhab.io.neeo.internal.net.HttpResponse;
@@ -37,7 +36,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 /**
- * Stores the mapping of {@link ThingUID} to all brain keys
+ * Stores the mapping of {@link NeeoThingUID} to all brain keys
  *
  * @author Tim Roberts - Initial Contribution
  */
@@ -166,17 +165,13 @@ public class NeeoDeviceKeys {
     public String toString() {
         final StringBuilder sb = new StringBuilder(200);
         for (Entry<NeeoThingUID, Set<String>> entry : uidToKey.entrySet()) {
-            final Set<String> entries = entry.getValue();
-            if (entries == null) {
-                continue;
-            }
             if (sb.length() > 0) {
                 sb.append(",");
             }
             sb.append("[");
             sb.append(entry.getKey());
             sb.append("=");
-            sb.append(entries.stream().map(Object::toString).collect(Collectors.joining()));
+            sb.append(entry.getValue().stream().map(Object::toString).collect(Collectors.joining()));
             sb.append("]");
         }
 
