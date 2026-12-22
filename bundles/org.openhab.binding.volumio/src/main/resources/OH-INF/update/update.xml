@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+<update:update-descriptions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns:update="https://openhab.org/schemas/update-description/v1.0.0"
+	xsi:schemaLocation="https://openhab.org/schemas/update-description/v1.0.0 https://openhab.org/schemas/update-description-1.0.0.xsd">
+
+	<thing-type uid="volumio:player">
+		<instruction-set targetVersion="1">
+			<add-channel id="stop">
+				<type>volumio:stop</type>
+			</add-channel>
+			<add-channel id="mute">
+				<type>system:mute</type>
+			</add-channel>
+			<add-channel id="track-position">
+				<type>volumio:track-position</type>
+			</add-channel>
+			<add-channel id="track-progress">
+				<type>volumio:track-progress</type>
+			</add-channel>
+			<add-channel id="track-duration">
+				<type>volumio:track-duration</type>
+			</add-channel>
+			<add-channel id="album-art">
+				<type>volumio:album-art</type>
+			</add-channel>
+			<add-channel id="album-art-url">
+				<type>volumio:album-art-url</type>
+			</add-channel>
+			<add-channel id="track-uri">
+				<type>volumio:track-uri</type>
+			</add-channel>
+			<add-channel id="sample-rate">
+				<type>volumio:sample-rate</type>
+			</add-channel>
+			<add-channel id="bit-depth">
+				<type>volumio:bit-depth</type>
+			</add-channel>
+		</instruction-set>
+	</thing-type>
+
+</update:update-descriptions>

@@ -17,6 +17,8 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
@@ -25,12 +27,17 @@ import org.openhab.binding.volumio.internal.action.VolumioActions;
 import org.openhab.binding.volumio.internal.mapping.VolumioEvents;
 import org.openhab.binding.volumio.internal.mapping.VolumioServiceTypes;
 import org.openhab.binding.volumio.internal.mapping.VolumioState;
+import org.openhab.core.io.net.http.HttpUtil;
+import org.openhab.core.library.types.DecimalType;
 import org.openhab.core.library.types.NextPreviousType;
 import org.openhab.core.library.types.OnOffType;
 import org.openhab.core.library.types.PercentType;
 import org.openhab.core.library.types.PlayPauseType;
+import org.openhab.core.library.types.QuantityType;
+import org.openhab.core.library.types.RawType;
 import org.openhab.core.library.types.RewindFastforwardType;
 import org.openhab.core.library.types.StringType;
+import org.openhab.core.library.unit.Units;
 import org.openhab.core.thing.Channel;
 import org.openhab.core.thing.ChannelUID;
 import org.openhab.core.thing.Thing;
@@ -59,11 +66,15 @@ import io.socket.emitter.Emitter;
 @NonNullByDefault
 public class VolumioHandler extends BaseThingHandler {
 
+    /** Limits on the download of the cover */
+    private static final long MAX_ALBUM_ART_BYTES = 8 * 1024 * 1024;
+    private static final int ALBUM_ART_TIMEOUT_MS = 10_000;
+
     private final Logger logger = LoggerFactory.getLogger(VolumioHandler.class);
 
     /**
-     * Guards all state below, and is held while updating the channels: events of Volumio, commands and the framework all
-     * use their own threads, and an update must not overtake a newer one.
+     * Guards all state below, and is held while updating the channels: events of Volumio, commands and the framework
+     * all use their own threads, and an update must not overtake a newer one.
      */
     private final Object lock = new Object();
 
@@ -75,6 +86,21 @@ public class VolumioHandler extends BaseThingHandler {
 
     /** The state last sent to each channel */
     private final Map<String, State> channelStates = new HashMap<>();
+
+    /** Updates the position in the track while playing, null when not playing */
+    private @Nullable ScheduledFuture<?> positionJob;
+
+    /** The URL of Volumio, for relative cover URLs */
+    private String baseUrl = "";
+
+    /** The URL of the cover that was last looked up, null if there was no lookup */
+    private @Nullable String albumArtUrl;
+
+    /**
+     * Identifies the last lookup of a cover, so the late result of an earlier one is discarded, even if it is for the
+     * same URL. Changes with every lookup and on dispose, never goes back to an earlier value.
+     */
+    private long albumArtLookup;
 
     public VolumioHandler(Thing thing) {
         super(thing);
@@ -113,7 +139,13 @@ public class VolumioHandler extends BaseThingHandler {
 
                 case VolumioBindingConstants.CHANNEL_ARTIST:
                 case VolumioBindingConstants.CHANNEL_ALBUM:
+                case VolumioBindingConstants.CHANNEL_ALBUM_ART:
+                case VolumioBindingConstants.CHANNEL_ALBUM_ART_URL:
                 case VolumioBindingConstants.CHANNEL_TRACK_TYPE:
+                case VolumioBindingConstants.CHANNEL_TRACK_URI:
+                case VolumioBindingConstants.CHANNEL_TRACK_DURATION:
+                case VolumioBindingConstants.CHANNEL_SAMPLE_RATE:
+                case VolumioBindingConstants.CHANNEL_BIT_DEPTH:
                 case VolumioBindingConstants.CHANNEL_TITLE:
                     break;
 
@@ -172,10 +204,24 @@ public class VolumioHandler extends BaseThingHandler {
                         sendSystemCommand(command);
                     }
                     break;
-                case VolumioBindingConstants.CHANNEL_STOP:
+                case VolumioBindingConstants.CHANNEL_STOP_COMMAND:
                     if (command instanceof StringType) {
                         handleStopCommand(command);
                     }
+                    break;
+                case VolumioBindingConstants.CHANNEL_STOP:
+                    if (command == OnOffType.ON) {
+                        volumioLocal.stop();
+                    }
+                    break;
+                case VolumioBindingConstants.CHANNEL_MUTE:
+                    if (command instanceof OnOffType) {
+                        volumioLocal.setMute(command == OnOffType.ON);
+                    }
+                    break;
+                case VolumioBindingConstants.CHANNEL_TRACK_POSITION:
+                case VolumioBindingConstants.CHANNEL_TRACK_PROGRESS:
+                    handleSeekCommand(volumioLocal, command);
                     break;
                 default:
                     logger.error("Unknown channel: {}", channelUID.getId());
@@ -292,8 +338,43 @@ public class VolumioHandler extends BaseThingHandler {
 
         if (command instanceof StringType) {
             volumioLocal.stop();
-            updateState(VolumioBindingConstants.CHANNEL_STOP, UnDefType.UNDEF);
+            updateState(VolumioBindingConstants.CHANNEL_STOP_COMMAND, UnDefType.UNDEF);
         }
+    }
+
+    /**
+     * Go to a position in the track, either a percentage of the track or a time
+     */
+    private void handleSeekCommand(VolumioService service, Command command) {
+        synchronized (lock) {
+            VolumioState currentState = state;
+            if (currentState == null) {
+                return;
+            }
+            int duration = currentState.duration();
+            Integer seconds = duration > 0 ? toSeconds(command, duration) : null;
+            if (seconds == null) {
+                logger.debug("Cannot go to position {} in a track of {} s", command, duration);
+            } else {
+                // don't let the timer go on from the old position until Volumio confirms the new one
+                currentState = currentState.withPosition(Math.max(0, Math.min(duration, seconds)), System.nanoTime());
+                state = currentState;
+                service.seek((int) TimeUnit.MILLISECONDS.toSeconds(currentState.position()));
+            }
+            updateChannels(currentState.getPositionStates(System.nanoTime()));
+        }
+    }
+
+    private static @Nullable Integer toSeconds(Command command, int duration) {
+        if (command instanceof PercentType percent) {
+            return Math.round(percent.floatValue() * duration / 100);
+        } else if (command instanceof QuantityType<?> quantity) {
+            QuantityType<?> time = quantity.toUnit(Units.SECOND);
+            return time == null ? null : time.intValue();
+        } else if (command instanceof DecimalType number) {
+            return number.intValue();
+        }
+        return null;
     }
 
     private void handlePlaybackCommands(Command command) {
@@ -371,8 +452,10 @@ public class VolumioHandler extends BaseThingHandler {
                 VolumioService volumioLocal = new VolumioService(protocol, hostname, port, timeout);
                 synchronized (lock) {
                     volumio = volumioLocal;
+                    baseUrl = "%s://%s:%d".formatted(protocol, hostname, port);
                     state = null;
                     channelStates.clear();
+                    resetAlbumArt();
                     clearChannels();
                     updateStatus(ThingStatus.OFFLINE);
                 }
@@ -390,6 +473,8 @@ public class VolumioHandler extends BaseThingHandler {
         synchronized (lock) {
             volumioLocal = volumio;
             volumio = null;
+            updatePositionJob(false);
+            resetAlbumArt();
         }
         if (volumioLocal != null) {
             volumioLocal.close();
@@ -409,6 +494,7 @@ public class VolumioHandler extends BaseThingHandler {
     private void onDisconnect(VolumioService service) {
         synchronized (lock) {
             if (service == volumio) {
+                updatePositionJob(false);
                 updateStatus(ThingStatusDetail.COMMUNICATION_ERROR);
             }
         }
@@ -420,11 +506,87 @@ public class VolumioHandler extends BaseThingHandler {
             return;
         }
         logger.debug("{}", json);
-        VolumioState newState = VolumioState.from(json);
+        long now = System.nanoTime();
         synchronized (lock) {
             if (service == volumio) {
+                VolumioState newState = VolumioState.from(json, baseUrl, now);
                 state = newState;
+                // this includes the URL of the cover, it doesn't wait for the download
                 updateChannels(newState.getChannelStates());
+                updateAlbumArt(newState.albumArtUrl());
+                updateChannels(newState.getPositionStates(now));
+                updatePositionJob(newState.isPlaying());
+            }
+        }
+    }
+
+    /**
+     * Forgets the current cover and discards any download still running. Only call this while holding the lock.
+     */
+    private void resetAlbumArt() {
+        albumArtUrl = null;
+        albumArtLookup++;
+        channelStates.remove(VolumioBindingConstants.CHANNEL_ALBUM_ART);
+    }
+
+    /**
+     * Updates the cover if it has another URL. Only call this while holding the lock.
+     *
+     * @param url the URL, empty if there is no cover
+     */
+    private void updateAlbumArt(String url) {
+        if (!isLinked(VolumioBindingConstants.CHANNEL_ALBUM_ART)) {
+            // linking the channel does a refresh
+            resetAlbumArt();
+            return;
+        }
+        if (url.equals(albumArtUrl)) {
+            return;
+        }
+        albumArtUrl = url;
+        long lookup = ++albumArtLookup;
+        if (url.isEmpty()) {
+            updateChannels(Map.of(VolumioBindingConstants.CHANNEL_ALBUM_ART, UnDefType.UNDEF));
+        } else {
+            scheduler.execute(() -> downloadAlbumArt(lookup, url));
+        }
+    }
+
+    private void downloadAlbumArt(long lookup, String url) {
+        // not while holding the lock, this can take long
+        RawType image = HttpUtil.downloadImage(url, true, MAX_ALBUM_ART_BYTES, ALBUM_ART_TIMEOUT_MS);
+        if (image == null) {
+            logger.debug("Could not download the cover from {}", url);
+        }
+        synchronized (lock) {
+            if (lookup == albumArtLookup) {
+                updateChannels(
+                        Map.of(VolumioBindingConstants.CHANNEL_ALBUM_ART, image == null ? UnDefType.UNDEF : image));
+            }
+        }
+    }
+
+    /**
+     * Starts or stops the updates of the position in the track. Only call this while holding the lock.
+     *
+     * @param isPlaying true if the position is changing
+     */
+    private void updatePositionJob(boolean isPlaying) {
+        ScheduledFuture<?> job = positionJob;
+        if (isPlaying && job == null) {
+            positionJob = scheduler.scheduleWithFixedDelay(this::updatePosition, 1, 1, TimeUnit.SECONDS);
+        } else if (!isPlaying && job != null) {
+            job.cancel(false);
+            positionJob = null;
+        }
+    }
+
+    private void updatePosition() {
+        synchronized (lock) {
+            VolumioState currentState = state;
+            // the job may have been waiting for the lock while it was cancelled
+            if (currentState != null && positionJob != null) {
+                updateChannels(currentState.getPositionStates(System.nanoTime()));
             }
         }
     }
@@ -438,8 +600,14 @@ public class VolumioHandler extends BaseThingHandler {
         synchronized (lock) {
             VolumioState currentState = state;
             if (currentState != null) {
+                if (VolumioBindingConstants.CHANNEL_ALBUM_ART.equals(channelId)) {
+                    resetAlbumArt();
+                    updateAlbumArt(currentState.albumArtUrl());
+                    return;
+                }
                 channelStates.remove(channelId);
                 updateChannels(currentState.getChannelStates());
+                updateChannels(currentState.getPositionStates(System.nanoTime()));
             }
         }
     }

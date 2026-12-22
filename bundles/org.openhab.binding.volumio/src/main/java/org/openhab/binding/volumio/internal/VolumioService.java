@@ -136,6 +136,19 @@ public class VolumioService {
         socket.emit(VolumioCommands.VOLUME, level.intValue());
     }
 
+    public void setMute(boolean mute) {
+        socket.emit(mute ? VolumioCommands.MUTE : VolumioCommands.UNMUTE);
+    }
+
+    /**
+     * Go to a position in the current track
+     *
+     * @param position the position in seconds
+     */
+    public void seek(int position) {
+        socket.emit(VolumioCommands.SEEK, position);
+    }
+
     public void shutdown() {
         socket.emit(VolumioCommands.SHUTDOWN);
     }

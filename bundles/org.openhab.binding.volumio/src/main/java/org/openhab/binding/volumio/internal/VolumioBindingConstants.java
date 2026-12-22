@@ -46,7 +46,17 @@ public class VolumioBindingConstants {
     public static final String CHANNEL_PLAY_URI = "play-uri";
     public static final String CHANNEL_PLAY_FILE = "play-file";
     public static final String CHANNEL_SYSTEM_COMMAND = "system-command";
-    public static final String CHANNEL_STOP = "stop-command";
+    public static final String CHANNEL_STOP_COMMAND = "stop-command";
+    public static final String CHANNEL_STOP = "stop";
+    public static final String CHANNEL_MUTE = "mute";
+    public static final String CHANNEL_TRACK_POSITION = "track-position";
+    public static final String CHANNEL_TRACK_PROGRESS = "track-progress";
+    public static final String CHANNEL_TRACK_DURATION = "track-duration";
+    public static final String CHANNEL_TRACK_URI = "track-uri";
+    public static final String CHANNEL_ALBUM_ART = "album-art";
+    public static final String CHANNEL_ALBUM_ART_URL = "album-art-url";
+    public static final String CHANNEL_SAMPLE_RATE = "sample-rate";
+    public static final String CHANNEL_BIT_DEPTH = "bit-depth";
 
     // discovery properties
     public static final String DISCOVERY_SERVICE_TYPE = "_Volumio._tcp.local.";
