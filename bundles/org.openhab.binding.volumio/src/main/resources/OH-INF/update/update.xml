@@ -38,6 +38,18 @@
 			<add-channel id="bit-depth">
 				<type>volumio:bit-depth</type>
 			</add-channel>
+			<add-channel id="browse">
+				<type>volumio:browse</type>
+			</add-channel>
+			<add-channel id="browse-title">
+				<type>volumio:browse-title</type>
+			</add-channel>
+			<add-channel id="browse-action">
+				<type>volumio:browse-action</type>
+			</add-channel>
+			<add-channel id="search">
+				<type>volumio:search</type>
+			</add-channel>
 		</instruction-set>
 	</thing-type>
 

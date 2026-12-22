@@ -55,8 +55,36 @@ The devices support the following channels:
 | play-file         | String      | RW         | Play a file, located on your Volumio device at the given absolute path, e.g. "mnt/INTERNAL/song.mp3"                 |
 | random            | Switch      | RW         | Activate random mode.                                                                                                |
 | repeat            | Switch      | RW         | Activate repeat mode.                                                                                                |
+| browse            | String      | RW         | URI of the selected container or track, see [Browse and Search](#browse-and-search).                                 |
+| browse-title      | String      | R          | Title of the selected container or track.                                                                            |
+| browse-action     | String      | W          | `PLAY`, `ADD` or `PLAY_NEXT` the selected container or track.                                                        |
+| search            | String      | W          | Text to search in all music services.                                                                                |
 | system-command    | String      | RW         | Sends a system command to shutdown or reboot the Volumio device. Use "shutdown" or "reboot" as string command.       |
 | stop-command      | String      | RW         | Sends a Stop command to stop the player. Use "stop" as string command. Prefer `stop`.                                |
+
+## Browse and Search
+
+The music library is available through the options of the channel `browse`.
+Selecting a container, such as an artist, an album or a playlist, replaces the options with the entries of that container.
+The option `..` goes up a level.
+Selecting a track keeps the options, so another track can be selected.
+You can also send the URI of any container directly, `/` is the top level.
+
+The channel `search` replaces the options with the search results, and `..` returns to the container you came from.
+
+Selecting something doesn't play it.
+Use the channel `browse-action` for that, it does nothing if browsing failed or if no search result is selected yet:
+
+- `PLAY`: replace the queue with the selected container or track and play it
+- `ADD`: add it at the end of the queue
+- `PLAY_NEXT`: add it after the current track
+
+The commands are executed one after the other, so a rule doesn't have to wait for the result of browsing:
+
+```java
+Volumio_Browse.sendCommand("playlists/Dinner")
+Volumio_BrowseAction.sendCommand("PLAY")
+```
 
 ## Thing Actions
 
@@ -108,6 +136,9 @@ Switch  Volumio_Stop                "Stop"                                      
 String  Volumio_TrackUri            "Track URI [%s]"                             {channel="volumio:player:VolumioLivingRoom:track-uri"}
 String  Volumio_TrackService        "Track Service [%s]"                         {channel="volumio:player:VolumioLivingRoom:track-service"}
 Dimmer  Volumio_Progress            "Progress [%d %%]"                           {channel="volumio:player:VolumioLivingRoom:track-progress"}
+String  Volumio_Browse              "Browse [%s]"                                {channel="volumio:player:VolumioLivingRoom:browse"}
+String  Volumio_BrowseAction        "Browse Action"                              {channel="volumio:player:VolumioLivingRoom:browse-action"}
+String  Volumio_Search              "Search"                                     {channel="volumio:player:VolumioLivingRoom:search"}
 String  Volumio_CoverUrl            "Cover URL [%s]"                             {channel="volumio:player:VolumioLivingRoom:album-art-url"}
 String  Volumio_CurrentTrackType    "Current Track Type [%s]"   <musicnote>      {channel="volumio:player:VolumioLivingRoom:track-type"}
 ```

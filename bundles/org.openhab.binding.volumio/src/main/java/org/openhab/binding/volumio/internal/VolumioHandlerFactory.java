@@ -21,7 +21,9 @@ import org.openhab.core.thing.ThingTypeUID;
 import org.openhab.core.thing.binding.BaseThingHandlerFactory;
 import org.openhab.core.thing.binding.ThingHandler;
 import org.openhab.core.thing.binding.ThingHandlerFactory;
+import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
+import org.osgi.service.component.annotations.Reference;
 
 /**
  * The {@link VolumioHandlerFactory} is responsible for creating things and thing
@@ -37,6 +39,13 @@ public class VolumioHandlerFactory extends BaseThingHandlerFactory {
     private static final Set<ThingTypeUID> SUPPORTED_THING_TYPES_UIDS = Set
             .of(VolumioBindingConstants.THING_TYPE_VOLUMIO);
 
+    private final VolumioDynamicStateDescriptionProvider stateDescriptionProvider;
+
+    @Activate
+    public VolumioHandlerFactory(final @Reference VolumioDynamicStateDescriptionProvider stateDescriptionProvider) {
+        this.stateDescriptionProvider = stateDescriptionProvider;
+    }
+
     @Override
     public boolean supportsThingType(ThingTypeUID thingTypeUID) {
         return SUPPORTED_THING_TYPES_UIDS.contains(thingTypeUID);
@@ -47,7 +56,7 @@ public class VolumioHandlerFactory extends BaseThingHandlerFactory {
         ThingTypeUID thingTypeUID = thing.getThingTypeUID();
 
         if (VolumioBindingConstants.THING_TYPE_VOLUMIO.equals(thingTypeUID)) {
-            return new VolumioHandler(thing);
+            return new VolumioHandler(thing, stateDescriptionProvider);
         }
         return null;
     }

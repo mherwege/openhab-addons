@@ -12,8 +12,11 @@
  */
 package org.openhab.binding.volumio.internal;
 
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.util.ArrayDeque;
 import java.util.Collection;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +27,7 @@ import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.json.JSONObject;
 import org.openhab.binding.volumio.internal.action.VolumioActions;
+import org.openhab.binding.volumio.internal.mapping.VolumioEntry;
 import org.openhab.binding.volumio.internal.mapping.VolumioEvents;
 import org.openhab.binding.volumio.internal.mapping.VolumioServiceTypes;
 import org.openhab.binding.volumio.internal.mapping.VolumioState;
@@ -102,8 +106,21 @@ public class VolumioHandler extends BaseThingHandler {
      */
     private long albumArtLookup;
 
-    public VolumioHandler(Thing thing) {
+    private final VolumioDynamicStateDescriptionProvider stateDescriptionProvider;
+
+    /** The position in the music library */
+    private VolumioBrowser browser = new VolumioBrowser();
+
+    /**
+     * The commands on the music library still to be executed. These are done one after the other, so a rule can play
+     * the result of browsing without waiting for it.
+     */
+    private final Deque<Runnable> browseJobs = new ArrayDeque<>();
+    private boolean isBrowsing;
+
+    public VolumioHandler(Thing thing, VolumioDynamicStateDescriptionProvider stateDescriptionProvider) {
         super(thing);
+        this.stateDescriptionProvider = stateDescriptionProvider;
     }
 
     @Override
@@ -223,6 +240,21 @@ public class VolumioHandler extends BaseThingHandler {
                 case VolumioBindingConstants.CHANNEL_TRACK_POSITION:
                 case VolumioBindingConstants.CHANNEL_TRACK_PROGRESS:
                     handleSeekCommand(volumioLocal, command);
+                    break;
+                case VolumioBindingConstants.CHANNEL_BROWSE:
+                    if (command instanceof StringType && !command.toString().isBlank()) {
+                        addBrowseJob(() -> browse(volumioLocal, command.toString()));
+                    }
+                    break;
+                case VolumioBindingConstants.CHANNEL_SEARCH:
+                    if (command instanceof StringType && !command.toString().isBlank()) {
+                        addBrowseJob(() -> search(volumioLocal, command.toString()));
+                    }
+                    break;
+                case VolumioBindingConstants.CHANNEL_BROWSE_ACTION:
+                    addBrowseJob(() -> executeBrowseAction(volumioLocal, command.toString()));
+                    break;
+                case VolumioBindingConstants.CHANNEL_BROWSE_TITLE:
                     break;
                 default:
                     logger.error("Unknown channel: {}", channelUID.getId());
@@ -589,6 +621,7 @@ public class VolumioHandler extends BaseThingHandler {
                     state = null;
                     channelStates.clear();
                     resetAlbumArt();
+                    browser = new VolumioBrowser();
                     clearChannels();
                     updateStatus(ThingStatus.OFFLINE);
                 }
@@ -608,6 +641,7 @@ public class VolumioHandler extends BaseThingHandler {
             volumio = null;
             updatePositionJob(false);
             resetAlbumArt();
+            browseJobs.clear();
         }
         if (volumioLocal != null) {
             volumioLocal.close();
@@ -620,6 +654,9 @@ public class VolumioHandler extends BaseThingHandler {
                 return;
             }
             updateStatus(ThingStatus.ONLINE);
+            if (isLinked(VolumioBindingConstants.CHANNEL_BROWSE)) {
+                refreshBrowser(service);
+            }
         }
         service.getState();
     }
@@ -700,6 +737,136 @@ public class VolumioHandler extends BaseThingHandler {
     }
 
     /**
+     * Updates the channels for the music library, and gets the top level the first time. Only call this while holding
+     * the lock.
+     */
+    private void refreshBrowser(VolumioService service) {
+        if (browser.isLoaded()) {
+            updateBrowseChannels();
+        } else {
+            addBrowseJob(() -> {
+                synchronized (lock) {
+                    if (browser.isLoaded()) {
+                        updateBrowseChannels();
+                        return;
+                    }
+                }
+                browse(service, VolumioEntry.ROOT.uri());
+            });
+        }
+    }
+
+    private void addBrowseJob(Runnable job) {
+        synchronized (lock) {
+            browseJobs.add(job);
+            if (!isBrowsing) {
+                isBrowsing = true;
+                scheduler.execute(this::runBrowseJobs);
+            }
+        }
+    }
+
+    private void runBrowseJobs() {
+        while (true) {
+            Runnable job;
+            synchronized (lock) {
+                job = browseJobs.poll();
+                if (job == null) {
+                    isBrowsing = false;
+                    return;
+                }
+            }
+            try {
+                job.run();
+            } catch (RuntimeException e) {
+                logger.warn("Unexpected error while browsing: {}", e.getMessage(), e);
+            }
+        }
+    }
+
+    private void browse(VolumioService service, String target) {
+        VolumioEntry entry;
+        synchronized (lock) {
+            if (service != volumio) {
+                return;
+            }
+            entry = browser.find(target);
+            if (!entry.isContainer()) {
+                browser.selectTrack(entry);
+                updateBrowseChannels();
+                return;
+            }
+        }
+        // not while holding the lock, this can take long
+        JSONObject result = null;
+        try {
+            result = service.browse(entry.uri());
+        } catch (IOException e) {
+            logger.warn("Could not browse {}: {}", entry.uri(), e.getMessage());
+        }
+        synchronized (lock) {
+            if (service == volumio) {
+                if (result != null) {
+                    browser.open(entry, result);
+                } else {
+                    browser.setFailed();
+                }
+                updateBrowseChannels();
+            }
+        }
+    }
+
+    private void search(VolumioService service, String query) {
+        JSONObject result;
+        try {
+            result = service.search(query);
+        } catch (IOException e) {
+            logger.warn("Could not search {}: {}", query, e.getMessage());
+            synchronized (lock) {
+                if (service == volumio) {
+                    browser.setFailed();
+                }
+            }
+            return;
+        }
+        synchronized (lock) {
+            if (service == volumio) {
+                browser.showSearchResult(result);
+                updateBrowseChannels();
+            }
+        }
+    }
+
+    private void executeBrowseAction(VolumioService service, String action) {
+        VolumioEntry entry = null;
+        synchronized (lock) {
+            entry = browser.getPlayable();
+            if (service != volumio || entry == null) {
+                logger.debug("Nothing selected for {}", action);
+                return;
+            }
+        }
+        switch (action) {
+            case VolumioBindingConstants.BROWSE_ACTION_PLAY -> service.replaceAndPlay(entry);
+            case VolumioBindingConstants.BROWSE_ACTION_ADD -> service.addToQueue(entry);
+            case VolumioBindingConstants.BROWSE_ACTION_PLAY_NEXT -> service.playNext(entry);
+            default -> logger.warn("Unknown browse action {}", action);
+        }
+    }
+
+    /**
+     * Updates the options, URI and title for the music library. Only call this while holding the lock.
+     */
+    private void updateBrowseChannels() {
+        stateDescriptionProvider.setStateOptions(
+                new ChannelUID(getThing().getUID(), VolumioBindingConstants.CHANNEL_BROWSE), browser.getOptions());
+        VolumioEntry selected = browser.getSelected();
+        updateChannels(Map.of( //
+                VolumioBindingConstants.CHANNEL_BROWSE, new StringType(selected.uri()), //
+                VolumioBindingConstants.CHANNEL_BROWSE_TITLE, new StringType(selected.title())));
+    }
+
+    /**
      * Starts or stops the updates of the position in the track. Only call this while holding the lock.
      *
      * @param isPlaying true if the position is changing
@@ -731,6 +898,15 @@ public class VolumioHandler extends BaseThingHandler {
      */
     private void refreshChannel(String channelId) {
         synchronized (lock) {
+            if (VolumioBindingConstants.CHANNEL_BROWSE.equals(channelId)
+                    || VolumioBindingConstants.CHANNEL_BROWSE_TITLE.equals(channelId)) {
+                VolumioService service = volumio;
+                channelStates.remove(channelId);
+                if (service != null && service.isConnected()) {
+                    refreshBrowser(service);
+                }
+                return;
+            }
             VolumioState currentState = state;
             if (currentState != null) {
                 if (VolumioBindingConstants.CHANNEL_ALBUM_ART.equals(channelId)) {

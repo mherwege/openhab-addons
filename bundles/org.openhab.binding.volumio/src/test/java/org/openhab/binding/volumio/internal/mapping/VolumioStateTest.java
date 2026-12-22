@@ -44,8 +44,8 @@ public class VolumioStateTest {
     private static final String TRACK = """
             {"status": "play", "title": "So What", "artist": "Miles Davis", "album": null, "trackType": "flac",
              "albumart": "/albumart?web=Miles", "uri": "music-library/a.flac", "service": "mpd",
-             "samplerate": "44.1 kHz", "bitdepth": "16 bit", "volume": 30, "mute": true, "random": false, "repeat": null, "seek": 60500,
-             "duration": 200}
+             "samplerate": "44.1 kHz", "bitdepth": "16 bit", "volume": 30, "mute": true, "random": false,
+             "repeat": null, "seek": 60500, "duration": 200}
             """;
 
     private static VolumioState state(String json) {

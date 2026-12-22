@@ -12,16 +12,21 @@
  */
 package org.openhab.binding.volumio.internal;
 
+import java.io.IOException;
 import java.net.InetAddress;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.net.URLEncoder;
 import java.net.UnknownHostException;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.openhab.binding.volumio.internal.mapping.VolumioCommands;
+import org.openhab.binding.volumio.internal.mapping.VolumioEntry;
+import org.openhab.core.io.net.http.HttpUtil;
 import org.openhab.core.library.types.PercentType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,7 +45,12 @@ public class VolumioService {
 
     private final Logger logger = LoggerFactory.getLogger(VolumioService.class);
 
+    /** Browsing online services can be slow */
+    private static final int REST_TIMEOUT_MS = 15_000;
+
     private final Socket socket;
+
+    private final String baseUrl;
 
     private volatile boolean connected;
 
@@ -49,6 +59,7 @@ public class VolumioService {
         String uriString = String.format("%s://%s:%d", protocol, hostname, port);
 
         URI destUri = new URI(uriString);
+        baseUrl = uriString;
 
         IO.Options opts = new IO.Options();
         opts.reconnection = true;
@@ -312,6 +323,63 @@ public class VolumioService {
 
     private void emit(String command, Map<String, Object> data) {
         socket.emit(command, new JSONObject(data));
+    }
+
+    /**
+     * Gets the entries of a container. This waits for the result.
+     *
+     * @param uri the URI of the container
+     * @return the result
+     * @throws IOException if there is no valid result
+     */
+    public JSONObject browse(String uri) throws IOException {
+        return get("browse?uri=" + encode(uri));
+    }
+
+    /**
+     * Searches in all music services. This waits for the result.
+     *
+     * @param query the text to search
+     * @return the result
+     * @throws IOException if there is no valid result
+     */
+    public JSONObject search(String query) throws IOException {
+        return get("search?query=" + encode(query));
+    }
+
+    private JSONObject get(String path) throws IOException {
+        // the WebSocket API offers this as well, but there a result can't be matched with its request
+        String response = HttpUtil.executeUrl("GET", baseUrl + "/api/v1/" + path, REST_TIMEOUT_MS);
+        try {
+            JSONObject result = new JSONObject(response);
+            if (result.has("error")) {
+                throw new IOException(result.optString("error"));
+            }
+            return result;
+        } catch (JSONException e) {
+            throw new IOException("Invalid response: " + e.getMessage(), e);
+        }
+    }
+
+    private static String encode(String parameter) {
+        // Volumio decodes parameters twice
+        return encodeOnce(encodeOnce(parameter));
+    }
+
+    private static String encodeOnce(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20");
+    }
+
+    public void replaceAndPlay(VolumioEntry entry) {
+        socket.emit(VolumioCommands.REPLACE_AND_PLAY, entry.toJson());
+    }
+
+    public void addToQueue(VolumioEntry entry) {
+        socket.emit(VolumioCommands.ADD_TO_QUEUE, entry.toJson());
+    }
+
+    public void playNext(VolumioEntry entry) {
+        socket.emit(VolumioCommands.PLAY_NEXT, entry.toJson());
     }
 
     public boolean isConnected() {

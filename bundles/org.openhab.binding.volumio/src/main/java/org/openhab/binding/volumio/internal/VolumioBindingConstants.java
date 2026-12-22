@@ -59,6 +59,16 @@ public class VolumioBindingConstants {
     public static final String CHANNEL_SAMPLE_RATE = "sample-rate";
     public static final String CHANNEL_BIT_DEPTH = "bit-depth";
 
+    public static final String CHANNEL_BROWSE = "browse";
+    public static final String CHANNEL_BROWSE_TITLE = "browse-title";
+    public static final String CHANNEL_BROWSE_ACTION = "browse-action";
+    public static final String CHANNEL_SEARCH = "search";
+
+    // commands of the browse-action channel
+    public static final String BROWSE_ACTION_PLAY = "PLAY";
+    public static final String BROWSE_ACTION_ADD = "ADD";
+    public static final String BROWSE_ACTION_PLAY_NEXT = "PLAY_NEXT";
+
     // discovery properties
     public static final String DISCOVERY_SERVICE_TYPE = "_Volumio._tcp.local.";
     public static final String DISCOVERY_NAME_PROPERTY = "volumioName";

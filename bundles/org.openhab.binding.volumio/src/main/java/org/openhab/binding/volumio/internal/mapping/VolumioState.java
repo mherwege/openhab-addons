@@ -14,6 +14,7 @@ package org.openhab.binding.volumio.internal.mapping;
 
 import static java.util.Map.entry;
 import static org.openhab.binding.volumio.internal.VolumioBindingConstants.*;
+import static org.openhab.binding.volumio.internal.mapping.VolumioEntry.getString;
 
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -57,8 +58,8 @@ public record VolumioState(String status, String title, String artist, String al
         return new VolumioState(getString(json, "status"), getString(json, "title"), getString(json, "artist"),
                 getString(json, "album"), getString(json, "trackType"), getString(json, "uri"),
                 getString(json, "service"), getAlbumArtUrl(getString(json, "albumart"), baseUrl),
-                getString(json, "samplerate"), getString(json, "bitdepth"), json.optInt("volume", 0), json.optBoolean("mute", false),
-                json.optBoolean("random", false), json.optBoolean("repeat", false),
+                getString(json, "samplerate"), getString(json, "bitdepth"), json.optInt("volume", 0),
+                json.optBoolean("mute", false), json.optBoolean("random", false), json.optBoolean("repeat", false),
                 Math.max(0, json.optLong("seek", 0)), now, Math.max(0, json.optInt("duration", 0)));
     }
 
@@ -67,11 +68,6 @@ public record VolumioState(String status, String title, String artist, String al
             return albumArt;
         }
         return baseUrl + (albumArt.startsWith("/") ? "" : "/") + albumArt;
-    }
-
-    private static String getString(JSONObject json, String key) {
-        // optString returns the text "null" for a null value
-        return json.isNull(key) ? "" : json.optString(key, "");
     }
 
     public boolean isPlaying() {

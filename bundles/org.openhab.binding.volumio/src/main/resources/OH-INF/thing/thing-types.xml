@@ -35,6 +35,10 @@
 			<channel id="track-service" typeId="track-service"/>
 			<channel id="sample-rate" typeId="sample-rate"/>
 			<channel id="bit-depth" typeId="bit-depth"/>
+			<channel id="browse" typeId="browse"/>
+			<channel id="browse-title" typeId="browse-title"/>
+			<channel id="browse-action" typeId="browse-action"/>
+			<channel id="search" typeId="search"/>
 		</channels>
 
 		<properties>
@@ -242,6 +246,41 @@
 		<label>Track Type</label>
 		<description>Track type of the currently played track</description>
 		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="browse">
+		<item-type>String</item-type>
+		<label>Browse</label>
+		<description>URI of the selected container or track in the music library. The options are the entries of the
+			container, with ".." to go up.</description>
+		<autoUpdatePolicy>veto</autoUpdatePolicy>
+	</channel-type>
+
+	<channel-type id="browse-title">
+		<item-type>String</item-type>
+		<label>Browse Title</label>
+		<description>Title of the selected container or track in the music library</description>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="browse-action">
+		<item-type>String</item-type>
+		<label>Browse Action</label>
+		<description>Plays the selected container or track in the music library, or adds it to the queue</description>
+		<command>
+			<options>
+				<option value="PLAY">Play</option>
+				<option value="ADD">Add to Queue</option>
+				<option value="PLAY_NEXT">Play Next</option>
+			</options>
+		</command>
+		<autoUpdatePolicy>veto</autoUpdatePolicy>
+	</channel-type>
+
+	<channel-type id="search">
+		<item-type>String</item-type>
+		<label>Search</label>
+		<description>Text to search in all music services. The result becomes the options of the channel Browse.</description>
 	</channel-type>
 
 	<channel-type id="play-radiostream" advanced="true">
