@@ -77,6 +77,14 @@ public class VolumioCommands {
 
     public static final String CLEAR_QUEUE = "clearQueue";
 
+    public static final String REMOVE_FROM_QUEUE = "removeFromQueue";
+
+    /* Playlists */
+
+    public static final String SAVE_QUEUE_TO_PLAYLIST = "saveQueueToPlaylist";
+
+    public static final String DELETE_PLAYLIST = "deletePlaylist";
+
     /* ... */
     public static final String SHUTDOWN = "shutdown";
 

@@ -13,12 +13,15 @@
 package org.openhab.binding.volumio.internal;
 
 import java.math.BigDecimal;
+import java.util.Collection;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.openhab.binding.volumio.internal.action.VolumioActions;
 import org.openhab.binding.volumio.internal.mapping.VolumioData;
 import org.openhab.binding.volumio.internal.mapping.VolumioEvents;
 import org.openhab.binding.volumio.internal.mapping.VolumioServiceTypes;
@@ -34,6 +37,7 @@ import org.openhab.core.thing.Thing;
 import org.openhab.core.thing.ThingStatus;
 import org.openhab.core.thing.ThingStatusDetail;
 import org.openhab.core.thing.binding.BaseThingHandler;
+import org.openhab.core.thing.binding.ThingHandlerService;
 import org.openhab.core.types.Command;
 import org.openhab.core.types.RefreshType;
 import org.openhab.core.types.UnDefType;
@@ -167,6 +171,56 @@ public class VolumioHandler extends BaseThingHandler {
         } catch (Exception e) {
             updateStatus(ThingStatusDetail.COMMUNICATION_ERROR, e.getMessage());
         }
+    }
+
+    /**
+     * Removes an entry from the queue
+     *
+     * @param index the index of the entry in the queue, starting from 0
+     */
+    public void removeFromQueue(int index) {
+        VolumioService volumioLocal = getConnectedService();
+        if (volumioLocal != null) {
+            volumioLocal.removeFromQueue(index);
+        }
+    }
+
+    /**
+     * Saves the queue to a new or existing playlist
+     *
+     * @param playlistName the name of the playlist
+     */
+    public void saveQueueToPlaylist(String playlistName) {
+        VolumioService volumioLocal = getConnectedService();
+        if (volumioLocal != null) {
+            volumioLocal.saveQueueToPlaylist(playlistName);
+        }
+    }
+
+    /**
+     * Deletes a playlist
+     *
+     * @param playlistName the name of the playlist
+     */
+    public void deletePlaylist(String playlistName) {
+        VolumioService volumioLocal = getConnectedService();
+        if (volumioLocal != null) {
+            volumioLocal.deletePlaylist(playlistName);
+        }
+    }
+
+    private @Nullable VolumioService getConnectedService() {
+        VolumioService volumioLocal = volumio;
+        if (volumioLocal == null || !volumioLocal.isConnected()) {
+            logger.warn("Not connected to Volumio, the action is ignored");
+            return null;
+        }
+        return volumioLocal;
+    }
+
+    @Override
+    public Collection<Class<? extends ThingHandlerService>> getServices() {
+        return List.of(VolumioActions.class);
     }
 
     private void sendSystemCommand(Command command) {

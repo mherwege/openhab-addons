@@ -48,6 +48,20 @@ The devices support the following channels:
 | system-command    | String | RW         | Sends a system command to shutdown or reboot the Volumio device. Use "shutdown" or "reboot" as string command.       |
 | stop-command      | String | RW         | Sends a Stop command to stop the player. Use "stop" as string command.                                               |
 
+## Thing Actions
+
+| Action                      | Description                                           |
+|-----------------------------|-------------------------------------------------------|
+| `removeFromQueue(index)`    | Removes the entry at this index, starting from 0      |
+| `saveQueueToPlaylist(name)` | Saves the queue to a new or existing playlist         |
+| `deletePlaylist(name)`      | Deletes the playlist                                  |
+
+```java
+val volumioActions = getActions("volumio", "volumio:player:VolumioLivingRoom")
+volumioActions.removeFromQueue(1)
+volumioActions.saveQueueToPlaylist("Dinner")
+```
+
 ## Full Example
 
 demo.things:

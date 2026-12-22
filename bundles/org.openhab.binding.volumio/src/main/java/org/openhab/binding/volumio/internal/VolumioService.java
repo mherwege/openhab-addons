@@ -249,6 +249,26 @@ public class VolumioService {
         }
     }
 
+    public void removeFromQueue(int index) {
+        emit(VolumioCommands.REMOVE_FROM_QUEUE, "value", index);
+    }
+
+    public void saveQueueToPlaylist(String playlistName) {
+        emit(VolumioCommands.SAVE_QUEUE_TO_PLAYLIST, "name", playlistName);
+    }
+
+    public void deletePlaylist(String playlistName) {
+        emit(VolumioCommands.DELETE_PLAYLIST, "name", playlistName);
+    }
+
+    private void emit(String command, String key, Object value) {
+        try {
+            socket.emit(command, new JSONObject().put(key, value));
+        } catch (JSONException e) {
+            logger.warn("Could not send command {}: {}", command, e.getMessage());
+        }
+    }
+
     public boolean isConnected() {
         return this.connected;
     }
