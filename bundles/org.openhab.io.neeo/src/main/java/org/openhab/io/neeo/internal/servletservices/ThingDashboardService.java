@@ -215,8 +215,8 @@ public class ThingDashboardService extends DefaultServletService {
             sb.append(new ChannelUID(device.getUid(), channel.getItemName()));
             appendLine(sb, "' triggered");
             appendLine(sb, "then");
-            appendLine(sb, "   var data = receivedEvent.getEvent()");
-            appendLine(sb, "   # do something here with your data");
+            appendLine(sb, "   val data = receivedEvent");
+            appendLine(sb, "   // do something here with your data");
             appendLine(sb, "end");
         });
 

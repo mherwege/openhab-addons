@@ -272,7 +272,7 @@ function neeoController($scope, $http, $timeout, $window, orderBy, $uibModal, _)
     ctrl.exportRules = function(device) {
         $http.post("neeostatus/exportrules", device.uid)
         .then(function(response) {
-            if (response.data.success && response.data.success === false) {
+            if (response.data.success === false) {
                 $.jGrowl(response.data.message, {theme : 'jgrowl-error'});
             } else {
                 var blob = new Blob([response.data], {type: "text/plain"});
