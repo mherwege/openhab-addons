@@ -15,9 +15,12 @@ package org.openhab.io.neeo.internal;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
@@ -28,6 +31,10 @@ import org.openhab.core.items.ItemRegistry;
 import org.openhab.core.transform.TransformationException;
 import org.openhab.core.types.CommandDescription;
 import org.openhab.core.types.CommandOption;
+import org.openhab.core.types.State;
+import org.openhab.core.types.UnDefType;
+import org.openhab.io.neeo.internal.NeeoDirectories.OptionsSnapshot;
+import org.openhab.io.neeo.internal.NeeoDirectories.Selection;
 import org.openhab.io.neeo.internal.models.ItemSubType;
 import org.openhab.io.neeo.internal.models.ListUiAction;
 import org.openhab.io.neeo.internal.models.NeeoCapabilityType;
@@ -67,7 +74,8 @@ public class NeeoDirectoriesTest {
     private static NeeoDeviceChannelDirectory channel(NeeoDirectoryListSource source,
             NeeoDeviceChannelDirectoryListItem... items) {
         return new NeeoDeviceChannelDirectory(NeeoDeviceChannelKind.ITEM, "Item", 1, NeeoCapabilityType.DIRECTORY,
-                ItemSubType.NONE, "My list", null, null, items, source, SCRIPT);
+                ItemSubType.NONE, "My list", null, null, items, source,
+                ListUiAction.RELOAD, SCRIPT);
     }
 
     /** The page as it is sent to the brain */
@@ -97,7 +105,7 @@ public class NeeoDirectoriesTest {
     @Test
     public void fixedEntriesSendTheirUiAction() throws TransformationException {
         final JsonObject page = page(channel(NeeoDirectoryListSource.ITEMS,
-                new NeeoDeviceChannelDirectoryListItem("1", "One", null, ListUiAction.GOBACK)), 0, 64, null);
+                new NeeoDeviceChannelDirectoryListItem("1", "One", null, ListUiAction.GOBACK, null)), 0, 64, null);
 
         assertEquals("My list", page.get("title").getAsString());
         assertEquals("One", item(page, 0).get("title").getAsString());
@@ -119,6 +127,65 @@ public class NeeoDirectoriesTest {
         assertEquals("Eén", item(page, 0).get("title").getAsString());
         assertEquals("101", item(page, 0).get("actionIdentifier").getAsString());
         assertEquals("102", item(page, 1).get("title").getAsString());
+    }
+
+    private Item mockItem(State state, String... options) throws ItemNotFoundException {
+        final CommandDescription description = mock(CommandDescription.class);
+        when(description.getCommandOptions())
+                .thenReturn(Stream.of(options).map(option -> new CommandOption(option, null)).toList());
+        final Item item = mock(Item.class);
+        when(item.getCommandDescription()).thenReturn(description);
+        when(item.getState()).thenReturn(state);
+        when(itemRegistry.getItem("Item")).thenReturn(item);
+        return item;
+    }
+
+    @Test
+    public void tableEntriesAreShownBeforeTheOptions() throws TransformationException, ItemNotFoundException {
+        mockItem(UnDefType.UNDEF, "artists");
+        final NeeoDeviceChannelDirectory channel = channel(NeeoDirectoryListSource.OPTIONS,
+                new NeeoDeviceChannelDirectoryListItem("PLAY", "Play", null, ListUiAction.CLOSE, "Action"),
+                new NeeoDeviceChannelDirectoryListItem("ADD", "Add", null, ListUiAction.STAY, "Action"));
+
+        final JsonObject page = page(channel, 0, 64, null);
+
+        assertEquals(3, page.getAsJsonArray("items").size());
+        assertEquals("close", item(page, 0).get("uiAction").getAsString());
+        assertFalse(item(page, 1).has("uiAction"));
+        assertEquals("reload", item(page, 2).get("uiAction").getAsString());
+
+        assertEquals(new Selection("Action", "PLAY", ListUiAction.CLOSE),
+                directories.getSelection(channel, item(page, 0).get("actionIdentifier").getAsString()));
+        assertEquals(new Selection("Item", "artists", ListUiAction.RELOAD),
+                directories.getSelection(channel, item(page, 2).get("actionIdentifier").getAsString()));
+    }
+
+    private long awaitOptions(Runnable change) {
+        final OptionsSnapshot before = directories.getSnapshot("Item");
+        final long start = System.nanoTime();
+        change.run();
+        directories.awaitOptions(before, Duration.ofMillis(1500), Duration.ofMillis(300));
+        return TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
+    }
+
+    private void change(State state, String... options) {
+        try {
+            mockItem(state, options);
+        } catch (ItemNotFoundException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @Test
+    public void reloadWaitsForOtherOptions() {
+        change(UnDefType.UNDEF, "a");
+
+        assertTrue(awaitOptions(() -> change(UnDefType.UNDEF, "b")) < 300);
+        // the state changed but the options stay the same
+        final long onlyState = awaitOptions(() -> change(UnDefType.NULL, "b"));
+        assertTrue(onlyState >= 300 && onlyState < 1500);
+        assertTrue(awaitOptions(() -> {
+        }) >= 1500);
     }
 
     @Test

@@ -68,7 +68,7 @@ public class NeeoDirectoryResultItem {
         this.thumbnailUri = thumbnailUri;
         this.browseIdentifier = browseIdentifier;
         this.actionIdentifier = actionIdentifier;
-        this.uiAction = uiAction == null ? null : uiAction.toString();
+        this.uiAction = ListUiAction.toBrain(uiAction);
         this.isQueueable = isQueueable;
         this.tiles = null;
     }

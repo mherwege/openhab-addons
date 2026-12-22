@@ -28,8 +28,11 @@ public class NeeoDeviceChannelDirectory extends NeeoDeviceChannel {
     /** Where the entries come from */
     private final NeeoDirectoryListSource listSource;
 
-    /** The entries for {@link NeeoDirectoryListSource#ITEMS} */
+    /** The entries defined in the dashboard, for {@link NeeoDirectoryListSource#OPTIONS} shown before the options */
     private final NeeoDeviceChannelDirectoryListItem[] listItems;
+
+    /** What the remote does after selecting one of the {@link NeeoDirectoryListSource#OPTIONS} */
+    private final ListUiAction listOptionsAction;
 
     /** The transformation for {@link NeeoDirectoryListSource#TRANSFORMATION}, e.g. JS(script.js) */
     private final String listTransformation;
@@ -47,16 +50,18 @@ public class NeeoDeviceChannelDirectory extends NeeoDeviceChannel {
      * @param range the possibly null range
      * @param listItems the non-null, possibly empty array of {@link NeeoDeviceChannelDirectoryListItem}
      * @param listSource where the entries come from
+     * @param listOptionsAction what the remote does after selecting one of the options of the item
      * @param listTransformation the transformation that provides the entries, empty if there is none
      */
     public NeeoDeviceChannelDirectory(NeeoDeviceChannelKind kind, String itemName, int channelNbr,
             NeeoCapabilityType type, ItemSubType subType, String label, @Nullable String value,
             @Nullable NeeoDeviceChannelRange range, NeeoDeviceChannelDirectoryListItem[] listItems,
-            NeeoDirectoryListSource listSource, String listTransformation) {
+            NeeoDirectoryListSource listSource, ListUiAction listOptionsAction, String listTransformation) {
         super(kind, itemName, channelNbr, type, subType, label, value, range);
 
         this.listItems = listItems;
         this.listSource = listSource;
+        this.listOptionsAction = listOptionsAction;
         this.listTransformation = listTransformation;
     }
 
@@ -79,6 +84,15 @@ public class NeeoDeviceChannelDirectory extends NeeoDeviceChannel {
     }
 
     /**
+     * What the remote does after selecting one of the options of the item
+     *
+     * @return the UI action
+     */
+    public ListUiAction getListOptionsAction() {
+        return listOptionsAction;
+    }
+
+    /**
      * The transformation that provides the entries
      *
      * @return the transformation, empty if there is none
@@ -92,6 +106,7 @@ public class NeeoDeviceChannelDirectory extends NeeoDeviceChannel {
         return "NeeoDeviceChannelDirectory [kind=" + getKind() + ", itemName=" + getItemName() + ", channelNbr="
                 + getChannelNbr() + ", type=" + getType() + ", subType=" + getSubType() + ", label=" + getLabel()
                 + ", value=" + getValue() + ", range=" + getRange() + ", listSource=" + listSource + ", listItems="
-                + Arrays.toString(listItems) + ", listTransformation=" + listTransformation + "]";
+                + Arrays.toString(listItems) + ", listOptionsAction=" + listOptionsAction + ", listTransformation="
+                + listTransformation + "]";
     }
 }

@@ -27,6 +27,7 @@ import org.openhab.core.types.Command;
 import org.openhab.io.neeo.internal.NeeoUtil;
 import org.openhab.io.neeo.internal.ServiceContext;
 import org.openhab.io.neeo.internal.models.ItemSubType;
+import org.openhab.io.neeo.internal.models.ListUiAction;
 import org.openhab.io.neeo.internal.models.NeeoCapabilityType;
 import org.openhab.io.neeo.internal.models.NeeoDeviceChannel;
 import org.openhab.io.neeo.internal.models.NeeoDeviceChannelDirectory;
@@ -159,6 +160,7 @@ public class NeeoDeviceChannelSerializer
         } else if (chnl instanceof NeeoDeviceChannelDirectory directory) {
             jo.add("listItems", jsonContext.serialize(directory.getListItems()));
             jo.add("listSource", jsonContext.serialize(directory.getListSource()));
+            jo.add("listOptionsAction", jsonContext.serialize(directory.getListOptionsAction()));
             jo.addProperty("listTransformation", directory.getListTransformation());
         }
 
@@ -212,11 +214,15 @@ public class NeeoDeviceChannelSerializer
                 final NeeoDirectoryListSource listSource = jo.has("listSource")
                         ? context.deserialize(jo.get("listSource"), NeeoDirectoryListSource.class)
                         : null;
+                final ListUiAction listOptionsAction = jo.has("listOptionsAction")
+                        ? context.deserialize(jo.get("listOptionsAction"), ListUiAction.class)
+                        : null;
                 final String listTransformation = NeeoUtil.getString(jo, "listTransformation");
 
                 return new NeeoDeviceChannelDirectory(kind, itemName, channelNbr, capType, itemSubType,
                         label == null || label.isEmpty() ? NeeoUtil.NOTAVAILABLE : label, value, range, listItems,
                         listSource == null ? NeeoDirectoryListSource.ITEMS : listSource,
+                        listOptionsAction == null ? ListUiAction.CLOSE : listOptionsAction,
                         listTransformation == null ? "" : listTransformation);
             } else {
                 return new NeeoDeviceChannel(kind, itemName, channelNbr, capType, itemSubType,

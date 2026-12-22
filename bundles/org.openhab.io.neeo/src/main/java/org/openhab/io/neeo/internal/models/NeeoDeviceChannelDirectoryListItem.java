@@ -39,6 +39,10 @@ public class NeeoDeviceChannelDirectoryListItem {
     @Nullable
     private final ListUiAction uiAction;
 
+    /** The item that gets the value, null or empty for the item of the list */
+    @Nullable
+    private final String itemName;
+
     /**
      * Constructs the list item from the attributes
      *
@@ -46,14 +50,16 @@ public class NeeoDeviceChannelDirectoryListItem {
      * @param title a non-null, non-empty title
      * @param thumbNailUri a possibly null, possibly empty thumbnail URI
      * @param uiAction the non-null UI action
+     * @param itemName the item that gets the value, null or empty for the item of the list
      */
     public NeeoDeviceChannelDirectoryListItem(String itemValue, String title, @Nullable String thumbNailUri,
-            ListUiAction uiAction) {
+            ListUiAction uiAction, @Nullable String itemName) {
         NeeoUtil.requireNotEmpty(title, "title cannot be empty");
         this.itemValue = itemValue;
         this.title = title;
         this.thumbNailUri = thumbNailUri;
         this.uiAction = uiAction;
+        this.itemName = itemName;
     }
 
     /**
@@ -94,9 +100,19 @@ public class NeeoDeviceChannelDirectoryListItem {
         return uiAction;
     }
 
+    /**
+     * The item that gets the value when the item is selected
+     *
+     * @return the item name, null or empty for the item of the list
+     */
+    @Nullable
+    public String getItemName() {
+        return itemName;
+    }
+
     @Override
     public String toString() {
         return "NeeoDeviceChannelDirectoryListItem [itemValue=" + itemValue + ", title=" + title + ", thumbNailUri="
-                + thumbNailUri + ", uiAction=" + uiAction + "]";
+                + thumbNailUri + ", uiAction=" + uiAction + ", itemName=" + itemName + "]";
     }
 }

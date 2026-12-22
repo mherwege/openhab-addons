@@ -43,10 +43,13 @@ import org.openhab.io.neeo.internal.NeeoApi;
 import org.openhab.io.neeo.internal.NeeoConstants;
 import org.openhab.io.neeo.internal.NeeoDeviceKeys;
 import org.openhab.io.neeo.internal.NeeoDirectories;
+import org.openhab.io.neeo.internal.NeeoDirectories.OptionsSnapshot;
+import org.openhab.io.neeo.internal.NeeoDirectories.Selection;
 import org.openhab.io.neeo.internal.NeeoItemValueConverter;
 import org.openhab.io.neeo.internal.NeeoUtil;
 import org.openhab.io.neeo.internal.ServiceContext;
 import org.openhab.io.neeo.internal.models.ButtonInfo;
+import org.openhab.io.neeo.internal.models.ListUiAction;
 import org.openhab.io.neeo.internal.models.NeeoButtonGroup;
 import org.openhab.io.neeo.internal.models.NeeoCapabilityType;
 import org.openhab.io.neeo.internal.models.NeeoDevice;
@@ -424,7 +427,7 @@ public class NeeoBrainService extends DefaultServletService {
                 if (channel.getListSource() == NeeoDirectoryListSource.TRANSFORMATION) {
                     directories.executeAction(channel, action.getActionIdentifier());
                 } else {
-                    sendDirectoryCommand(pathInfo, action.getActionIdentifier());
+                    sendDirectoryCommand(pathInfo, channel, action.getActionIdentifier());
                 }
                 NeeoUtil.write(resp, gson.toJson(ReturnStatus.SUCCESS));
             } else {
@@ -441,24 +444,33 @@ public class NeeoBrainService extends DefaultServletService {
     }
 
     /**
-     * Sends the value of a selected directory entry to the item
+     * Sends the value of a selected directory entry to its item. If the list will be reloaded, this waits for the new
+     * options first: the brain reloads the list when it gets the response.
      *
      * @param pathInfo the path information
-     * @param value the value of the entry
+     * @param channel the directory
+     * @param actionIdentifier the action identifier of the entry
      */
-    private void sendDirectoryCommand(PathInfo pathInfo, String value) {
+    private void sendDirectoryCommand(PathInfo pathInfo, NeeoDeviceChannelDirectory channel, String actionIdentifier) {
+        final Selection selection = directories.getSelection(channel, actionIdentifier);
         try {
-            final Item item = context.getItemRegistry().getItem(pathInfo.getItemName());
-            final Command cmd = NeeoItemValueConverter.convert(item, pathInfo, value);
+            final Item item = context.getItemRegistry().getItem(selection.itemName());
+            final Command cmd = NeeoItemValueConverter.convert(item, pathInfo, selection.value());
             if (cmd != null) {
                 final ItemCommandEvent event = ItemEventFactory.createCommandEvent(item.getName(), cmd);
                 logger.debug("Posting item event: {}", event);
+                final boolean isReloading = channel.getListSource() == NeeoDirectoryListSource.OPTIONS
+                        && selection.uiAction() == ListUiAction.RELOAD;
+                final OptionsSnapshot before = isReloading ? directories.getSnapshot(channel.getItemName()) : null;
                 context.getEventPublisher().post(event);
+                if (before != null) {
+                    directories.awaitOptions(before);
+                }
             } else {
                 logger.debug("Cannot set value (directory) - no command for path: {}", pathInfo);
             }
         } catch (ItemNotFoundException e) {
-            logger.debug("Cannot set value(directory)  - no linked items: {}", pathInfo);
+            logger.debug("Cannot set value(directory)  - no item {}: {}", selection.itemName(), pathInfo);
         }
     }
 

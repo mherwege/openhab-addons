@@ -837,6 +837,7 @@ function neeoController($scope, $http, $timeout, $window, orderBy, $uibModal, _)
         modalInstance.result.then(function (list) {
             channel.listItems = _.cloneDeep(list.items);
             channel.listSource = list.source;
+            channel.listOptionsAction = list.optionsAction;
             channel.listTransformation = list.transformation;
             
           }, function () {
@@ -1256,6 +1257,7 @@ angular.module('ui.bootstrap').controller('ListItems', function ($scope, $uibMod
     
     $ctrl.items = channel.listItems == undefined ? [] : _.cloneDeep(channel.listItems);
     $ctrl.source = channel.listSource || 'items';
+    $ctrl.optionsAction = channel.listOptionsAction || 'close';
     $ctrl.transformation = channel.listTransformation || '';
     
     $ctrl.addItem = function() {
@@ -1270,6 +1272,7 @@ angular.module('ui.bootstrap').controller('ListItems', function ($scope, $uibMod
       $uibModalInstance.close({
           items: $ctrl.items,
           source: $ctrl.source,
+          optionsAction: $ctrl.optionsAction,
           transformation: $ctrl.transformation
       });
     };

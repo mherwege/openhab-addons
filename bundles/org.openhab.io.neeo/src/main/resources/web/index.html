@@ -89,7 +89,7 @@
                         <p>
                             <label>Entries from
                                 <select name="source" ng-model="$ctrl.source">
-                                    <option value="items">the table below</option>
+                                    <option value="items">the table</option>
                                     <option value="options">the options of the item</option>
                                     <option value="transformation">a transformation</option>
                                 </select>
@@ -99,7 +99,17 @@
                             <input name="transformation" size="60" ng-model="$ctrl.transformation" placeholder="JS(script.js?argument=value)" required>
                             <span class="error" ng-show="overallForm.transformation.$invalid">A transformation is required</span>
                         </p>
-                        <div ng-if="$ctrl.source === 'items'">
+                        <p ng-if="$ctrl.source === 'options'">
+                            <label>After selecting an option
+                                <select name="optionsAction" ng-model="$ctrl.optionsAction">
+                                    <option value="close">Close</option>
+                                    <option value="reload">Reload</option>
+                                    <option value="stay">Stay</option>
+                                </select>
+                            </label>
+                        </p>
+                        <div ng-if="$ctrl.source !== 'transformation'">
+                        <p ng-if="$ctrl.source === 'options'">The entries of the table are shown before the options.</p>
                             <button class="btn btn-xs" uib-tooltip="Add a new item" ng-click="$ctrl.addItem()">
                                 <span class="far fa-plus-square"></span>
                                 <span class="buttonText">Add Item</span>
@@ -112,6 +122,7 @@
                                 <th>Label</th>
                                 <th>UI Action</th>
                                 <th>Thumbnail URI</th>
+                                <th>Other item</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -135,12 +146,16 @@
                                  <option value="goToRoot">Go to Root</option>
                                  <option value="goBack">Go Back a level</option>
                                  <option value="reload">Reload</option>
+                                 <option value="stay">Stay</option>
                                </select>
                                 <span class="error" ng-show="myForm.title.$invalid">A ui action is required</span>
                             </td>                       
                             <td class="thumbNail">
                                 <input name="thumbnail" ng-model='item.thumbNailUri'>
-                            </td>                       
+                            </td>
+                            <td class="itemName">
+                                <input name="itemName" ng-model='item.itemName' uib-tooltip="Item to send the value to, empty for the item of the list">
+                            </td>
                         </tr>
                         </tbody>
                         </table>

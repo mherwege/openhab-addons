@@ -15,6 +15,7 @@ package org.openhab.io.neeo.internal.models;
 import java.util.Objects;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
+import org.eclipse.jdt.annotation.Nullable;
 
 /**
  * Describes the ui actions for a list item.
@@ -34,7 +35,10 @@ public enum ListUiAction {
     CLOSE("close"),
 
     /** Reload the current view */
-    RELOAD("reload");
+    RELOAD("reload"),
+
+    /** Stay in the current view. The brain has no name for this, it is what it does without an action. */
+    STAY("stay");
 
     /** The text value of the enum */
     private final String text;
@@ -85,6 +89,16 @@ public enum ListUiAction {
         }
 
         return false;
+    }
+
+    /**
+     * Gets the name of the action for the brain
+     *
+     * @param uiAction the action, null for none
+     * @return the name, null if there is nothing to send
+     */
+    static @Nullable String toBrain(@Nullable ListUiAction uiAction) {
+        return uiAction == null || uiAction == STAY ? null : uiAction.toString();
     }
 
     @Override

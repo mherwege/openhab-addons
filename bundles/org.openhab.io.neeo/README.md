@@ -130,7 +130,7 @@ Choose where the entries of the list come from:
 
 - The table: entries you define yourself, see below.
 - The options of the item: the command options of the item, or its state options if it has no command options.
-  Selecting an entry sends its value to the item and closes the list.
+  Selecting an entry sends its value to the item, you can choose what the remote does next.
   The list follows the options, so it suits channels with dynamic options such as the TV channels of a set-top box.
 - A transformation: a script that provides the entries, see [Lists from a Script](#lists-from-a-script).
 
@@ -138,8 +138,9 @@ For the table, specify for each entry:
 
 1. The value to send to openHAB if the item is chosen.
 1. The label shown on the remote for that value.
-1. What the remote does after the choice: close the list, go to the first level, go back a level or reload the list.
+1. What the remote does after the choice: close the list, go to the first level, go back a level, reload the list or stay in it.
 1. An optional URI to an image to show for the line.
+1. An optional other item to send the value to, instead of the item of the list.
 
 The image will be scaled down by the remote.
 Best practice: although you can specify any URI, to avoid issues where the internet is not available (or the source of the image is offline) - put the image in your conf/images directory and specify the URI to that.
@@ -147,6 +148,17 @@ That way the image will always be available if openHAB is running.
 
 Please note that any changes to the LIST will become active IMMEDIATELY upon saving changes.
 There is no need to drop and re-add the device if you make changes (even though the UI may say to re-add the device).
+
+##### Browsing with the Options of an Item
+
+Some bindings let you browse a library through the options of an item: selecting an option replaces the options with the next level.
+Examples are the `browse` channels of the UPnP Control and Volumio bindings.
+Choose `Reload` as the action after selecting an option to browse in a single list on the remote.
+The integration then waits for the new options, for 10 seconds at most, before the remote reloads the list.
+
+Entries in the table are shown before the options.
+Use these to do something with the selection, such as an entry that sends `PLAY` to another item.
+The options have no images or second line, use a script if you need these.
 
 ##### Lists from a Script
 

@@ -48,7 +48,7 @@ public class NeeoDirectoryResultTile {
             @Nullable ListUiAction uiAction) {
         this.thumbnailUri = thumbnailUri;
         this.actionIdentifier = actionIdentifier;
-        this.uiAction = uiAction == null ? null : uiAction.toString();
+        this.uiAction = ListUiAction.toBrain(uiAction);
     }
 
     @Override

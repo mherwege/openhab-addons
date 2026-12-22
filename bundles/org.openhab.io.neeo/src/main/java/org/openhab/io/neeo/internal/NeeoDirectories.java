@@ -29,6 +29,7 @@ import org.openhab.core.transform.TransformationException;
 import org.openhab.core.transform.TransformationHelper;
 import org.openhab.core.types.CommandDescription;
 import org.openhab.core.types.CommandOption;
+import org.openhab.core.types.State;
 import org.openhab.io.neeo.internal.models.ListUiAction;
 import org.openhab.io.neeo.internal.models.NeeoDeviceChannelDirectory;
 import org.openhab.io.neeo.internal.models.NeeoDeviceChannelDirectoryListItem;
@@ -53,6 +54,34 @@ public class NeeoDirectories {
 
     /** How long the next pages of a list are taken from the result of its first page */
     private static final Duration MAX_AGE = Duration.ofMinutes(5);
+
+    /** How long to wait for other options after a command, browsing an online service can be slow */
+    private static final Duration OPTIONS_TIMEOUT = Duration.ofSeconds(10);
+
+    /** How long to still wait for other options once the item has another state */
+    private static final Duration OPTIONS_DELAY = Duration.ofSeconds(1);
+
+    private static final int OPTIONS_POLL_MS = 50;
+
+    /**
+     * What to do when an entry is selected
+     *
+     * @param itemName the item to send the value to
+     * @param value the value
+     * @param uiAction what the remote does next
+     */
+    public record Selection(String itemName, String value, @Nullable ListUiAction uiAction) {
+    }
+
+    /**
+     * The state and options of an item at some moment
+     *
+     * @param itemName the item
+     * @param state the state, null if there is no such item
+     * @param options the options
+     */
+    public record OptionsSnapshot(String itemName, @Nullable State state, List<CommandOption> options) {
+    }
 
     /** Executes a transformation */
     @FunctionalInterface
@@ -126,7 +155,10 @@ public class NeeoDirectories {
             case ITEMS -> new NeeoDirectoryList(channel.getLabel(),
                     Stream.of(channel.getListItems()).map(NeeoDirectories::convert).toList());
             case OPTIONS -> new NeeoDirectoryList(channel.getLabel(),
-                    getOptions(channel.getItemName()).stream().map(NeeoDirectories::convert).toList());
+                    Stream.concat(Stream.of(channel.getListItems()).map(NeeoDirectories::convert),
+                            getOptions(channel.getItemName()).stream()
+                                    .map(option -> convert(option, channel.getListOptionsAction())))
+                            .toList());
             case TRANSFORMATION -> getTransformedList(channel, request);
         };
     }
@@ -144,6 +176,82 @@ public class NeeoDirectories {
         input.addProperty("action", actionIdentifier);
         cache.remove(channel.getListTransformation());
         transformer.transform(channel.getListTransformation(), gson.toJson(input));
+    }
+
+    /**
+     * Finds out what to do with a selected entry of a directory that does not use a transformation
+     *
+     * @param channel the directory
+     * @param actionIdentifier the action identifier of the selected entry
+     * @return the item and value to send
+     */
+    public Selection getSelection(NeeoDeviceChannelDirectory channel, String actionIdentifier) {
+        for (NeeoDeviceChannelDirectoryListItem item : channel.getListItems()) {
+            if (actionIdentifier.equals(getIdentifier(item))) {
+                final String itemName = item.getItemName();
+                return new Selection(itemName == null || itemName.isEmpty() ? channel.getItemName() : itemName,
+                        item.getItemValue(), item.getUiAction());
+            }
+        }
+        return new Selection(channel.getItemName(), actionIdentifier, channel.getListOptionsAction());
+    }
+
+    /**
+     * Remembers the options of an item, to be able to wait for other ones
+     *
+     * @param itemName the item
+     * @return the current state and options
+     */
+    public OptionsSnapshot getSnapshot(String itemName) {
+        State state = null;
+        try {
+            state = itemRegistry.getItem(itemName).getState();
+        } catch (ItemNotFoundException e) {
+            // nothing to wait for
+        }
+        return new OptionsSnapshot(itemName, state, getOptions(itemName));
+    }
+
+    /**
+     * Waits until the item has other options, so the brain gets these when it reloads the list. A binding may update
+     * the state before or after the options, and may keep the same options.
+     *
+     * @param before the state and options before sending the command
+     */
+    public void awaitOptions(OptionsSnapshot before) {
+        awaitOptions(before, OPTIONS_TIMEOUT, OPTIONS_DELAY);
+    }
+
+    void awaitOptions(OptionsSnapshot before, Duration timeout, Duration delay) {
+        if (before.state() == null) {
+            return;
+        }
+        long end = System.nanoTime() + timeout.toNanos();
+        boolean isStateChanged = false;
+        try {
+            while (System.nanoTime() - end < 0) {
+                final OptionsSnapshot now = getSnapshot(before.itemName());
+                if (!now.options().equals(before.options())) {
+                    return;
+                }
+                if (!isStateChanged && !Objects.equals(now.state(), before.state())) {
+                    isStateChanged = true;
+                    final long delayEnd = System.nanoTime() + delay.toNanos();
+                    end = delayEnd - end < 0 ? delayEnd : end;
+                }
+                Thread.sleep(OPTIONS_POLL_MS);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /**
+     * The action identifier of an entry: the value, with the item in front if it is not the item of the list
+     */
+    private static String getIdentifier(NeeoDeviceChannelDirectoryListItem item) {
+        final String itemName = item.getItemName();
+        return itemName == null || itemName.isEmpty() ? item.getItemValue() : itemName + ":" + item.getItemValue();
     }
 
     private List<CommandOption> getOptions(String itemName) {
@@ -198,14 +306,14 @@ public class NeeoDirectories {
     }
 
     private static NeeoDirectoryResultItem convert(NeeoDeviceChannelDirectoryListItem item) {
-        return new NeeoDirectoryResultItem(item.getTitle(), null, item.getThumbNailUri(), null, item.getItemValue(),
+        return new NeeoDirectoryResultItem(item.getTitle(), null, item.getThumbNailUri(), null, getIdentifier(item),
                 item.getUiAction(), true);
     }
 
-    private static NeeoDirectoryResultItem convert(CommandOption option) {
+    private static NeeoDirectoryResultItem convert(CommandOption option, ListUiAction uiAction) {
         final String label = option.getLabel();
         return new NeeoDirectoryResultItem(label == null ? option.getCommand() : label, null, null, null,
-                option.getCommand(), ListUiAction.CLOSE, true);
+                option.getCommand(), uiAction, true);
     }
 
     private static NeeoDirectoryResultItem convert(ScriptItem item) {
