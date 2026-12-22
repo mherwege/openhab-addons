@@ -34,7 +34,6 @@ import org.openhab.io.neeo.internal.models.ListUiAction;
 import org.openhab.io.neeo.internal.models.NeeoDeviceChannelDirectory;
 import org.openhab.io.neeo.internal.models.NeeoDeviceChannelDirectoryListItem;
 import org.openhab.io.neeo.internal.models.NeeoDirectoryList;
-import org.openhab.io.neeo.internal.models.NeeoDirectoryListSource;
 import org.openhab.io.neeo.internal.models.NeeoDirectoryRequest;
 import org.openhab.io.neeo.internal.models.NeeoDirectoryResultItem;
 import org.openhab.io.neeo.internal.models.NeeoDirectoryResultTile;
@@ -44,8 +43,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 
 /**
- * Provides the entries of the directories, from any {@link NeeoDirectoryListSource}. The README describes the requests
- * and lists exchanged with a transformation.
+ * Provides the entries of the directories, from any source. The README describes the requests and lists exchanged with
+ * a transformation.
  *
  * @author Mark Herwege - Initial contribution
  */
@@ -154,11 +153,7 @@ public class NeeoDirectories {
         return switch (channel.getListSource()) {
             case ITEMS -> new NeeoDirectoryList(channel.getLabel(),
                     Stream.of(channel.getListItems()).map(NeeoDirectories::convert).toList());
-            case OPTIONS -> new NeeoDirectoryList(channel.getLabel(),
-                    Stream.concat(Stream.of(channel.getListItems()).map(NeeoDirectories::convert),
-                            getOptions(channel.getItemName()).stream()
-                                    .map(option -> convert(option, channel.getListOptionsAction())))
-                            .toList());
+            case OPTIONS -> getOptionsList(channel);
             case TRANSFORMATION -> getTransformedList(channel, request);
         };
     }
@@ -261,6 +256,17 @@ public class NeeoDirectories {
         } catch (ItemNotFoundException e) {
             return List.of();
         }
+    }
+
+    private NeeoDirectoryList getOptionsList(NeeoDeviceChannelDirectory channel) {
+        final List<NeeoDirectoryResultItem> items = new ArrayList<>();
+        for (NeeoDeviceChannelDirectoryListItem item : channel.getListItems()) {
+            items.add(convert(item));
+        }
+        for (CommandOption option : getOptions(channel.getItemName())) {
+            items.add(convert(option, channel.getListOptionsAction()));
+        }
+        return new NeeoDirectoryList(channel.getLabel(), items);
     }
 
     private NeeoDirectoryList getTransformedList(NeeoDeviceChannelDirectory channel, NeeoDirectoryRequest request)

@@ -419,8 +419,7 @@ public class NeeoBrainService extends DefaultServletService {
             NeeoDeviceChannelDirectory channel) throws IOException {
         try {
             if ("action".equalsIgnoreCase(pathInfo.getActionValue())) {
-                final NeeoDirectoryRequestAction action = gson.fromJson(req.getReader(),
-                        NeeoDirectoryRequestAction.class);
+                final NeeoDirectoryRequestAction action = readBody(req, NeeoDirectoryRequestAction.class);
                 if (action == null) {
                     throw new IllegalArgumentException("No action in the directory request");
                 }
@@ -431,7 +430,7 @@ public class NeeoBrainService extends DefaultServletService {
                 }
                 NeeoUtil.write(resp, gson.toJson(ReturnStatus.SUCCESS));
             } else {
-                final NeeoDirectoryRequest body = gson.fromJson(req.getReader(), NeeoDirectoryRequest.class);
+                final NeeoDirectoryRequest body = readBody(req, NeeoDirectoryRequest.class);
                 final NeeoDirectoryRequest request = body == null ? new NeeoDirectoryRequest(0, 0, null) : body;
                 NeeoUtil.write(resp,
                         gson.toJson(new NeeoDirectoryResult(request, directories.getList(channel, request))));
@@ -441,6 +440,18 @@ public class NeeoBrainService extends DefaultServletService {
             logger.debug("Transformation {} failed", channel.getListTransformation(), e);
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
         }
+    }
+
+    /**
+     * Reads the body of a request
+     *
+     * @param req the request
+     * @param type the type to convert the JSON to
+     * @return the converted body, null if it is empty
+     * @throws IOException Signals that an I/O exception has occurred.
+     */
+    private <T> @Nullable T readBody(HttpServletRequest req, Class<T> type) throws IOException {
+        return gson.fromJson(req.getReader(), type);
     }
 
     /**

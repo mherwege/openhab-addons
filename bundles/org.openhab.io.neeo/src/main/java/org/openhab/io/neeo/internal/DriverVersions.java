@@ -64,7 +64,7 @@ public class DriverVersions {
                 final String json = new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
                 final Type type = new TypeToken<Map<String, Integer>>() {
                 }.getType();
-                final @Nullable Map<String, Integer> read = gson.fromJson(json, type);
+                final @Nullable Map<String, @Nullable Integer> read = gson.fromJson(json, type);
                 if (read != null) {
                     read.forEach((uid, version) -> {
                         if (version != null) {

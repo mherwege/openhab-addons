@@ -74,8 +74,7 @@ public class NeeoDirectoriesTest {
     private static NeeoDeviceChannelDirectory channel(NeeoDirectoryListSource source,
             NeeoDeviceChannelDirectoryListItem... items) {
         return new NeeoDeviceChannelDirectory(NeeoDeviceChannelKind.ITEM, "Item", 1, NeeoCapabilityType.DIRECTORY,
-                ItemSubType.NONE, "My list", null, null, items, source,
-                ListUiAction.RELOAD, SCRIPT);
+                ItemSubType.NONE, "My list", null, null, items, source, ListUiAction.RELOAD, SCRIPT);
     }
 
     /** The page as it is sent to the brain */
@@ -104,8 +103,10 @@ public class NeeoDirectoriesTest {
 
     @Test
     public void fixedEntriesSendTheirUiAction() throws TransformationException {
-        final JsonObject page = page(channel(NeeoDirectoryListSource.ITEMS,
-                new NeeoDeviceChannelDirectoryListItem("1", "One", null, ListUiAction.GOBACK, null)), 0, 64, null);
+        final NeeoDeviceChannelDirectoryListItem entry = new NeeoDeviceChannelDirectoryListItem("1", "One", null,
+                ListUiAction.GOBACK, null);
+
+        final JsonObject page = page(channel(NeeoDirectoryListSource.ITEMS, entry), 0, 64, null);
 
         assertEquals("My list", page.get("title").getAsString());
         assertEquals("One", item(page, 0).get("title").getAsString());
