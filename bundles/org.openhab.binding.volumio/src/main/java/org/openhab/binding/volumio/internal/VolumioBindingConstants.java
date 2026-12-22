@@ -53,6 +53,7 @@ public class VolumioBindingConstants {
     public static final String CHANNEL_TRACK_PROGRESS = "track-progress";
     public static final String CHANNEL_TRACK_DURATION = "track-duration";
     public static final String CHANNEL_TRACK_URI = "track-uri";
+    public static final String CHANNEL_TRACK_SERVICE = "track-service";
     public static final String CHANNEL_ALBUM_ART = "album-art";
     public static final String CHANNEL_ALBUM_ART_URL = "album-art-url";
     public static final String CHANNEL_SAMPLE_RATE = "sample-rate";

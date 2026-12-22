@@ -41,8 +41,8 @@ import org.openhab.core.types.UnDefType;
  */
 @NonNullByDefault
 public record VolumioState(String status, String title, String artist, String album, String trackType, String uri,
-        String albumArtUrl, String sampleRate, String bitDepth, int volume, boolean mute, boolean random,
-        boolean repeat, long position, long positionTime, int duration) {
+        String service, String albumArtUrl, String sampleRate, String bitDepth, int volume, boolean mute,
+        boolean random, boolean repeat, long position, long positionTime, int duration) {
 
     /**
      * Creates the state from the data of the event. Volumio leaves out properties or sets them to null, depending on
@@ -56,8 +56,8 @@ public record VolumioState(String status, String title, String artist, String al
     public static VolumioState from(JSONObject json, String baseUrl, long now) {
         return new VolumioState(getString(json, "status"), getString(json, "title"), getString(json, "artist"),
                 getString(json, "album"), getString(json, "trackType"), getString(json, "uri"),
-                getAlbumArtUrl(getString(json, "albumart"), baseUrl), getString(json, "samplerate"),
-                getString(json, "bitdepth"), json.optInt("volume", 0), json.optBoolean("mute", false),
+                getString(json, "service"), getAlbumArtUrl(getString(json, "albumart"), baseUrl),
+                getString(json, "samplerate"), getString(json, "bitdepth"), json.optInt("volume", 0), json.optBoolean("mute", false),
                 json.optBoolean("random", false), json.optBoolean("repeat", false),
                 Math.max(0, json.optLong("seek", 0)), now, Math.max(0, json.optInt("duration", 0)));
     }
@@ -86,8 +86,8 @@ public record VolumioState(String status, String title, String artist, String al
      * @return the new state
      */
     public VolumioState withPosition(int newPosition, long now) {
-        return new VolumioState(status, title, artist, album, trackType, uri, albumArtUrl, sampleRate, bitDepth, volume,
-                mute, random, repeat, TimeUnit.SECONDS.toMillis(newPosition), now, duration);
+        return new VolumioState(status, title, artist, album, trackType, uri, service, albumArtUrl, sampleRate,
+                bitDepth, volume, mute, random, repeat, TimeUnit.SECONDS.toMillis(newPosition), now, duration);
     }
 
     /**
@@ -122,6 +122,7 @@ public record VolumioState(String status, String title, String artist, String al
                 entry(CHANNEL_ALBUM_ART_URL, albumArtUrl.isEmpty() ? UnDefType.UNDEF : new StringType(albumArtUrl)), //
                 entry(CHANNEL_TRACK_TYPE, new StringType(trackType)), //
                 entry(CHANNEL_TRACK_URI, new StringType(uri)), //
+                entry(CHANNEL_TRACK_SERVICE, new StringType(service)), //
                 entry(CHANNEL_TRACK_DURATION,
                         duration > 0 ? new QuantityType<>(duration, Units.SECOND) : UnDefType.UNDEF), //
                 entry(CHANNEL_SAMPLE_RATE, new StringType(sampleRate)), //

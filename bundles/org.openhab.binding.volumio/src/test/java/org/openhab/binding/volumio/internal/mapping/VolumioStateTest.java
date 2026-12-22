@@ -43,8 +43,8 @@ public class VolumioStateTest {
 
     private static final String TRACK = """
             {"status": "play", "title": "So What", "artist": "Miles Davis", "album": null, "trackType": "flac",
-             "albumart": "/albumart?web=Miles", "uri": "music-library/a.flac", "samplerate": "44.1 kHz",
-             "bitdepth": "16 bit", "volume": 30, "mute": true, "random": false, "repeat": null, "seek": 60500,
+             "albumart": "/albumart?web=Miles", "uri": "music-library/a.flac", "service": "mpd",
+             "samplerate": "44.1 kHz", "bitdepth": "16 bit", "volume": 30, "mute": true, "random": false, "repeat": null, "seek": 60500,
              "duration": 200}
             """;
 
@@ -68,6 +68,7 @@ public class VolumioStateTest {
         assertEquals(new StringType("So What"), states.get(CHANNEL_TITLE));
         assertEquals(new StringType(""), states.get(CHANNEL_ALBUM));
         assertEquals(new StringType("flac"), states.get(CHANNEL_TRACK_TYPE));
+        assertEquals(new StringType("mpd"), states.get(CHANNEL_TRACK_SERVICE));
         assertEquals(new StringType(BASE_URL + "/albumart?web=Miles"), states.get(CHANNEL_ALBUM_ART_URL));
         assertEquals(new QuantityType<>(200, Units.SECOND), states.get(CHANNEL_TRACK_DURATION));
         assertEquals(new PercentType(30), states.get(CHANNEL_VOLUME));

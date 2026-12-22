@@ -44,6 +44,7 @@ The devices support the following channels:
 | sample-rate       | String      | R          | Sample rate of the currently played track.                                                                           |
 | bit-depth         | String      | R          | Bit depth of the currently played track.                                                                             |
 | track-uri         | String      | R          | URI of the currently played track or stream.                                                                         |
+| track-service     | String      | R          | Music service of the currently played track, needed with the track URI in the [Thing actions](#thing-actions).       |
 | track-duration    | Number:Time | R          | Duration of the current track, undefined for a radio station.                                                        |
 | track-position    | Number:Time | RW         | Position in the current track. Send a time to go to that position.                                                   |
 | track-progress    | Dimmer      | RW         | Position as a percentage of the current track. Send a percentage to go to that position.                             |
@@ -59,16 +60,31 @@ The devices support the following channels:
 
 ## Thing Actions
 
-| Action                      | Description                                           |
-|-----------------------------|-------------------------------------------------------|
-| `removeFromQueue(index)`    | Removes the entry at this index, starting from 0      |
-| `saveQueueToPlaylist(name)` | Saves the queue to a new or existing playlist         |
-| `deletePlaylist(name)`      | Deletes the playlist                                  |
+| Action                                   | Description                                                        |
+|------------------------------------------|--------------------------------------------------------------------|
+| `playFromQueue(index)`                   | Plays an entry of the queue                                        |
+| `addToQueue(uri, title, service)`        | Adds a track, album or stream at the end of the queue              |
+| `playNext(uri, title, service)`          | Adds a track, album or stream to the queue after the current track |
+| `addPlaylistToQueue(name)`               | Adds all tracks of a playlist at the end of the queue              |
+| `moveInQueue(from, to)`                  | Moves an entry of the queue                                        |
+| `removeFromQueue(index)`                 | Removes an entry from the queue                                    |
+| `saveQueueToPlaylist(name)`              | Saves the queue to a new or existing playlist                      |
+| `createPlaylist(name)`                   | Creates an empty playlist                                          |
+| `addToPlaylist(name, uri, service)`      | Adds a track, album or stream to a playlist                        |
+| `removeFromPlaylist(name, uri, service)` | Removes a track or stream from a playlist                          |
+| `deletePlaylist(name)`                   | Deletes a playlist                                                 |
+| `addToFavourites(uri, title, service)`   | Adds a track or stream to the favourites                           |
+| `removeFromFavourites(uri, service)`     | Removes a track or stream from the favourites                      |
+
+An `index` is the position in the queue, starting from 0.
+The `service` is the music service of the `uri`, e.g. `mpd` for the music library or `webradio`.
+For the current track, both are available from the channels `track-uri` and `track-service`.
 
 ```java
 val volumioActions = getActions("volumio", "volumio:player:VolumioLivingRoom")
 volumioActions.removeFromQueue(1)
 volumioActions.saveQueueToPlaylist("Dinner")
+volumioActions.addToFavourites(Volumio_TrackUri.state.toString, Volumio_CurrentTitle.state.toString, Volumio_TrackService.state.toString)
 ```
 
 ## Full Example
@@ -89,6 +105,8 @@ Dimmer  Volumio_CurrentVolume       "Current Volume [%.1f %%]"  <soundvolume>   
 Player  Volumio                     "Current Status [%s]"       <volumiologo>    {channel="volumio:player:VolumioLivingRoom:player"}
 Switch  Volumio_Mute                "Mute"                      <soundvolume_mute> {channel="volumio:player:VolumioLivingRoom:mute"}
 Switch  Volumio_Stop                "Stop"                                       {channel="volumio:player:VolumioLivingRoom:stop"}
+String  Volumio_TrackUri            "Track URI [%s]"                             {channel="volumio:player:VolumioLivingRoom:track-uri"}
+String  Volumio_TrackService        "Track Service [%s]"                         {channel="volumio:player:VolumioLivingRoom:track-service"}
 Dimmer  Volumio_Progress            "Progress [%d %%]"                           {channel="volumio:player:VolumioLivingRoom:track-progress"}
 String  Volumio_CoverUrl            "Cover URL [%s]"                             {channel="volumio:player:VolumioLivingRoom:album-art-url"}
 String  Volumio_CurrentTrackType    "Current Track Type [%s]"   <musicnote>      {channel="volumio:player:VolumioLivingRoom:track-type"}

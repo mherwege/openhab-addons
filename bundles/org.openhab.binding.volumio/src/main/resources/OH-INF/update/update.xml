@@ -29,6 +29,9 @@
 			<add-channel id="track-uri">
 				<type>volumio:track-uri</type>
 			</add-channel>
+			<add-channel id="track-service">
+				<type>volumio:track-service</type>
+			</add-channel>
 			<add-channel id="sample-rate">
 				<type>volumio:sample-rate</type>
 			</add-channel>

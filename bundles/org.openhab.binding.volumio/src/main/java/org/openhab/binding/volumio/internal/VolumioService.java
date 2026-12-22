@@ -16,6 +16,7 @@ import java.net.InetAddress;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.UnknownHostException;
+import java.util.Map;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.json.JSONException;
@@ -120,8 +121,8 @@ public class VolumioService {
         socket.emit(VolumioCommands.STOP);
     }
 
-    public void play(Integer index) {
-        socket.emit(VolumioCommands.PLAY, index);
+    public void play(int index) {
+        emit(VolumioCommands.PLAY, Map.of("value", index));
     }
 
     public void next() {
@@ -262,23 +263,55 @@ public class VolumioService {
     }
 
     public void removeFromQueue(int index) {
-        emit(VolumioCommands.REMOVE_FROM_QUEUE, "value", index);
+        emit(VolumioCommands.REMOVE_FROM_QUEUE, Map.of("value", index));
     }
 
     public void saveQueueToPlaylist(String playlistName) {
-        emit(VolumioCommands.SAVE_QUEUE_TO_PLAYLIST, "name", playlistName);
+        emit(VolumioCommands.SAVE_QUEUE_TO_PLAYLIST, Map.of("name", playlistName));
     }
 
     public void deletePlaylist(String playlistName) {
-        emit(VolumioCommands.DELETE_PLAYLIST, "name", playlistName);
+        emit(VolumioCommands.DELETE_PLAYLIST, Map.of("name", playlistName));
     }
 
-    private void emit(String command, String key, Object value) {
-        try {
-            socket.emit(command, new JSONObject().put(key, value));
-        } catch (JSONException e) {
-            logger.warn("Could not send command {}: {}", command, e.getMessage());
-        }
+    public void moveInQueue(int from, int to) {
+        emit(VolumioCommands.MOVE_QUEUE, Map.of("from", from, "to", to));
+    }
+
+    public void addToQueue(String uri, String title, String serviceType) {
+        emit(VolumioCommands.ADD_TO_QUEUE, Map.of("uri", uri, "title", title, "service", serviceType));
+    }
+
+    public void playNext(String uri, String title, String serviceType) {
+        emit(VolumioCommands.PLAY_NEXT, Map.of("uri", uri, "title", title, "service", serviceType));
+    }
+
+    public void addPlaylistToQueue(String playlistName) {
+        emit(VolumioCommands.ENQUEUE, Map.of("name", playlistName));
+    }
+
+    public void createPlaylist(String playlistName) {
+        emit(VolumioCommands.CREATE_PLAYLIST, Map.of("name", playlistName));
+    }
+
+    public void addToPlaylist(String playlistName, String uri, String serviceType) {
+        emit(VolumioCommands.ADD_TO_PLAYLIST, Map.of("name", playlistName, "uri", uri, "service", serviceType));
+    }
+
+    public void removeFromPlaylist(String playlistName, String uri, String serviceType) {
+        emit(VolumioCommands.REMOVE_FROM_PLAYLIST, Map.of("name", playlistName, "uri", uri, "service", serviceType));
+    }
+
+    public void addToFavourites(String uri, String title, String serviceType) {
+        emit(VolumioCommands.ADD_TO_FAVOURITES, Map.of("uri", uri, "title", title, "service", serviceType));
+    }
+
+    public void removeFromFavourites(String uri, String serviceType) {
+        emit(VolumioCommands.REMOVE_FROM_FAVOURITES, Map.of("uri", uri, "service", serviceType));
+    }
+
+    private void emit(String command, Map<String, Object> data) {
+        socket.emit(command, new JSONObject(data));
     }
 
     public boolean isConnected() {

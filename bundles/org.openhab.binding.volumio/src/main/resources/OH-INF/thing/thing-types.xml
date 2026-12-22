@@ -32,6 +32,7 @@
 			<channel id="album-art" typeId="album-art"/>
 			<channel id="album-art-url" typeId="album-art-url"/>
 			<channel id="track-uri" typeId="track-uri"/>
+			<channel id="track-service" typeId="track-service"/>
 			<channel id="sample-rate" typeId="sample-rate"/>
 			<channel id="bit-depth" typeId="bit-depth"/>
 		</channels>
@@ -212,6 +213,13 @@
 		<item-type>String</item-type>
 		<label>Track URI</label>
 		<description>URI of the currently played track or stream</description>
+		<state readOnly="true"/>
+	</channel-type>
+
+	<channel-type id="track-service" advanced="true">
+		<item-type>String</item-type>
+		<label>Track Service</label>
+		<description>Music service of the currently played track, needed with the track URI in the thing actions</description>
 		<state readOnly="true"/>
 	</channel-type>
 

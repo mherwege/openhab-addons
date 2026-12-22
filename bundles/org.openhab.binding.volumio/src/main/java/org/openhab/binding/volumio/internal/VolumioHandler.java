@@ -143,6 +143,7 @@ public class VolumioHandler extends BaseThingHandler {
                 case VolumioBindingConstants.CHANNEL_ALBUM_ART_URL:
                 case VolumioBindingConstants.CHANNEL_TRACK_TYPE:
                 case VolumioBindingConstants.CHANNEL_TRACK_URI:
+                case VolumioBindingConstants.CHANNEL_TRACK_SERVICE:
                 case VolumioBindingConstants.CHANNEL_TRACK_DURATION:
                 case VolumioBindingConstants.CHANNEL_SAMPLE_RATE:
                 case VolumioBindingConstants.CHANNEL_BIT_DEPTH:
@@ -264,6 +265,138 @@ public class VolumioHandler extends BaseThingHandler {
         VolumioService volumioLocal = getConnectedService();
         if (volumioLocal != null) {
             volumioLocal.deletePlaylist(playlistName);
+        }
+    }
+
+    /**
+     * Plays an entry of the queue
+     *
+     * @param index the index of the entry in the queue, starting from 0
+     */
+    public void playFromQueue(int index) {
+        VolumioService volumioLocal = getConnectedService();
+        if (volumioLocal != null) {
+            volumioLocal.play(index);
+        }
+    }
+
+    /**
+     * Moves an entry of the queue
+     *
+     * @param from the index of the entry in the queue, starting from 0
+     * @param to the new index of the entry
+     */
+    public void moveInQueue(int from, int to) {
+        VolumioService volumioLocal = getConnectedService();
+        if (volumioLocal != null) {
+            volumioLocal.moveInQueue(from, to);
+        }
+    }
+
+    /**
+     * Adds a track, album or stream at the end of the queue
+     *
+     * @param uri the URI of the track, album or stream
+     * @param title the title of the entry
+     * @param service the service of the URI, e.g. mpd, webradio or spop
+     */
+    public void addToQueue(String uri, String title, String service) {
+        VolumioService volumioLocal = getConnectedService();
+        if (volumioLocal != null) {
+            volumioLocal.addToQueue(uri, title, service);
+        }
+    }
+
+    /**
+     * Adds a track, album or stream to the queue after the current track
+     *
+     * @param uri the URI of the track, album or stream
+     * @param title the title of the entry
+     * @param service the service of the URI, e.g. mpd, webradio or spop
+     */
+    public void playNext(String uri, String title, String service) {
+        VolumioService volumioLocal = getConnectedService();
+        if (volumioLocal != null) {
+            volumioLocal.playNext(uri, title, service);
+        }
+    }
+
+    /**
+     * Adds all tracks of a playlist at the end of the queue
+     *
+     * @param name the name of the playlist
+     */
+    public void addPlaylistToQueue(String name) {
+        VolumioService volumioLocal = getConnectedService();
+        if (volumioLocal != null) {
+            volumioLocal.addPlaylistToQueue(name);
+        }
+    }
+
+    /**
+     * Creates an empty playlist
+     *
+     * @param name the name of the playlist
+     */
+    public void createPlaylist(String name) {
+        VolumioService volumioLocal = getConnectedService();
+        if (volumioLocal != null) {
+            volumioLocal.createPlaylist(name);
+        }
+    }
+
+    /**
+     * Adds a track, album or stream to a playlist
+     *
+     * @param name the name of the playlist
+     * @param uri the URI of the track, album or stream
+     * @param service the service of the URI, e.g. mpd, webradio or spop
+     */
+    public void addToPlaylist(String name, String uri, String service) {
+        VolumioService volumioLocal = getConnectedService();
+        if (volumioLocal != null) {
+            volumioLocal.addToPlaylist(name, uri, service);
+        }
+    }
+
+    /**
+     * Removes a track or stream from a playlist
+     *
+     * @param name the name of the playlist
+     * @param uri the URI of the track, album or stream
+     * @param service the service of the URI, e.g. mpd, webradio or spop
+     */
+    public void removeFromPlaylist(String name, String uri, String service) {
+        VolumioService volumioLocal = getConnectedService();
+        if (volumioLocal != null) {
+            volumioLocal.removeFromPlaylist(name, uri, service);
+        }
+    }
+
+    /**
+     * Adds a track or stream to the favourites
+     *
+     * @param uri the URI of the track, album or stream
+     * @param title the title of the entry
+     * @param service the service of the URI, e.g. mpd, webradio or spop
+     */
+    public void addToFavourites(String uri, String title, String service) {
+        VolumioService volumioLocal = getConnectedService();
+        if (volumioLocal != null) {
+            volumioLocal.addToFavourites(uri, title, service);
+        }
+    }
+
+    /**
+     * Removes a track or stream from the favourites
+     *
+     * @param uri the URI of the track, album or stream
+     * @param service the service of the URI, e.g. mpd, webradio or spop
+     */
+    public void removeFromFavourites(String uri, String service) {
+        VolumioService volumioLocal = getConnectedService();
+        if (volumioLocal != null) {
+            volumioLocal.removeFromFavourites(uri, service);
         }
     }
 

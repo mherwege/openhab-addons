@@ -79,11 +79,34 @@ public class VolumioCommands {
 
     public static final String REMOVE_FROM_QUEUE = "removeFromQueue";
 
+    public static final String MOVE_QUEUE = "moveQueue";
+
+    public static final String ADD_TO_QUEUE = "addToQueue";
+
+    public static final String PLAY_NEXT = "playNext";
+
     /* Playlists */
 
     public static final String SAVE_QUEUE_TO_PLAYLIST = "saveQueueToPlaylist";
 
     public static final String DELETE_PLAYLIST = "deletePlaylist";
+
+    public static final String CREATE_PLAYLIST = "createPlaylist";
+
+    public static final String ADD_TO_PLAYLIST = "addToPlaylist";
+
+    public static final String REMOVE_FROM_PLAYLIST = "removeFromPlaylist";
+
+    /**
+     * Add all entries of a playlist to the queue.
+     */
+    public static final String ENQUEUE = "enqueue";
+
+    /* Favourites */
+
+    public static final String ADD_TO_FAVOURITES = "addToFavourites";
+
+    public static final String REMOVE_FROM_FAVOURITES = "removeFromFavourites";
 
     /* ... */
     public static final String SHUTDOWN = "shutdown";
