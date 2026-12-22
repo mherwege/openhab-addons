@@ -24,6 +24,7 @@ import org.openhab.core.thing.Channel;
 import org.openhab.core.thing.ChannelUID;
 import org.openhab.core.thing.type.ChannelType;
 import org.openhab.core.types.Command;
+import org.openhab.core.types.StateDescription;
 import org.openhab.io.neeo.internal.NeeoUtil;
 import org.openhab.io.neeo.internal.ServiceContext;
 import org.openhab.io.neeo.internal.models.ItemSubType;
@@ -119,8 +120,9 @@ public class NeeoDeviceChannelSerializer
                         if (channel != null) {
                             final ChannelType channelType = localContext.getChannelTypeRegistry()
                                     .getChannelType(channel.getChannelTypeUID());
-                            if (channelType != null && channelType.getState() != null) {
-                                isReadOnly = channelType.getState().isReadOnly();
+                            final StateDescription sd = channelType == null ? null : channelType.getState();
+                            if (sd != null) {
+                                isReadOnly = sd.isReadOnly();
                             }
                         }
                     }
@@ -181,7 +183,8 @@ public class NeeoDeviceChannelSerializer
             throw new JsonParseException("Element requires an itemName attribute: " + elm);
         }
 
-        final ItemSubType itemSubType = jo.has("subType") ? context.deserialize(jo.get("subType"), ItemSubType.class)
+        final @Nullable ItemSubType itemSubType = jo.has("subType")
+                ? context.deserialize(jo.get("subType"), ItemSubType.class)
                 : ItemSubType.NONE;
 
         final String label = NeeoUtil.getString(jo, "label");
@@ -191,15 +194,19 @@ public class NeeoDeviceChannelSerializer
         if (channelNbr == null) {
             throw new JsonParseException("Channel Number is not a valid integer");
         }
-        final NeeoCapabilityType capType = context.deserialize(jo.get("type"), NeeoCapabilityType.class);
+        final @Nullable NeeoCapabilityType capType = context.deserialize(jo.get("type"), NeeoCapabilityType.class);
 
         final NeeoDeviceChannelRange range = jo.has("range")
                 ? context.deserialize(jo.get("range"), NeeoDeviceChannelRange.class)
                 : null;
 
-        final NeeoDeviceChannelKind kind = jo.has("kind")
+        final @Nullable NeeoDeviceChannelKind kind = jo.has("kind")
                 ? context.deserialize(jo.get("kind"), NeeoDeviceChannelKind.class)
                 : NeeoDeviceChannelKind.ITEM;
+
+        if (kind == null || capType == null || itemSubType == null) {
+            throw new JsonParseException("Element requires valid kind, type and subType attributes: " + elm);
+        }
 
         try {
             if (capType == NeeoCapabilityType.TEXTLABEL) {
@@ -208,9 +215,9 @@ public class NeeoDeviceChannelSerializer
                 return new NeeoDeviceChannelText(kind, itemName, channelNbr, capType, itemSubType,
                         label == null || label.isEmpty() ? NeeoUtil.NOTAVAILABLE : label, value, range, labelVisible);
             } else if (capType == NeeoCapabilityType.DIRECTORY) {
-                final NeeoDeviceChannelDirectoryListItem[] listItems = jo.has("listItems")
+                final NeeoDeviceChannelDirectoryListItem @Nullable [] listItems = jo.has("listItems")
                         ? context.deserialize(jo.get("listItems"), NeeoDeviceChannelDirectoryListItem[].class)
-                        : new NeeoDeviceChannelDirectoryListItem[0];
+                        : null;
                 final NeeoDirectoryListSource listSource = jo.has("listSource")
                         ? context.deserialize(jo.get("listSource"), NeeoDirectoryListSource.class)
                         : null;
@@ -220,7 +227,8 @@ public class NeeoDeviceChannelSerializer
                 final String listTransformation = NeeoUtil.getString(jo, "listTransformation");
 
                 return new NeeoDeviceChannelDirectory(kind, itemName, channelNbr, capType, itemSubType,
-                        label == null || label.isEmpty() ? NeeoUtil.NOTAVAILABLE : label, value, range, listItems,
+                        label == null || label.isEmpty() ? NeeoUtil.NOTAVAILABLE : label, value, range,
+                        listItems == null ? new NeeoDeviceChannelDirectoryListItem[0] : listItems,
                         listSource == null ? NeeoDirectoryListSource.ITEMS : listSource,
                         listOptionsAction == null ? ListUiAction.CLOSE : listOptionsAction,
                         listTransformation == null ? "" : listTransformation);
@@ -228,7 +236,7 @@ public class NeeoDeviceChannelSerializer
                 return new NeeoDeviceChannel(kind, itemName, channelNbr, capType, itemSubType,
                         label == null || label.isEmpty() ? NeeoUtil.NOTAVAILABLE : label, value, range);
             }
-        } catch (NullPointerException | IllegalArgumentException e) {
+        } catch (IllegalArgumentException e) {
             throw new JsonParseException(e);
         }
     }

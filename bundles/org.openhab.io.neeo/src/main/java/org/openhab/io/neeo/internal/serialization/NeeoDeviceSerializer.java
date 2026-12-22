@@ -90,11 +90,24 @@ public class NeeoDeviceSerializer implements JsonSerializer<NeeoDevice>, JsonDes
         }
 
         final JsonObject jo = (JsonObject) elm;
-        final NeeoThingUID uid = jsonContext.deserialize(jo.get("uid"), NeeoThingUID.class);
-        final NeeoDeviceType devType = jsonContext.deserialize(jo.get("type"), NeeoDeviceType.class);
+        final @Nullable NeeoThingUID uid = jsonContext.deserialize(jo.get("uid"), NeeoThingUID.class);
+        final @Nullable NeeoDeviceType devType = jsonContext.deserialize(jo.get("type"), NeeoDeviceType.class);
         final String manufacturer = NeeoUtil.getString(jo, "manufacturer");
         final String name = NeeoUtil.getString(jo, "name");
-        final NeeoDeviceChannel[] channels = jsonContext.deserialize(jo.get("channels"), NeeoDeviceChannel[].class);
+        final @Nullable NeeoDeviceChannel @Nullable [] channels = jsonContext.deserialize(jo.get("channels"),
+                NeeoDeviceChannel[].class);
+        if (uid == null || devType == null || channels == null) {
+            throw new JsonParseException("Element requires uid, type and channels attributes: " + elm);
+        }
+
+        final List<NeeoDeviceChannel> channelList = new ArrayList<>();
+        for (NeeoDeviceChannel channel : channels) {
+            if (channel == null) {
+                throw new JsonParseException("Element has an empty channel: " + elm);
+            }
+            channelList.add(channel);
+        }
+
         final NeeoDeviceTiming timing = jo.has("timing")
                 ? jsonContext.deserialize(jo.get("timing"), NeeoDeviceTiming.class)
                 : null;
@@ -111,9 +124,9 @@ public class NeeoDeviceSerializer implements JsonSerializer<NeeoDevice>, JsonDes
         try {
             return new NeeoDevice(uid, driverVersion, devType,
                     manufacturer == null || manufacturer.isEmpty() ? NeeoUtil.NOTAVAILABLE : manufacturer, name,
-                    Arrays.asList(channels), timing,
-                    deviceCapabilities == null ? null : Arrays.asList(deviceCapabilities), specificName, iconName);
-        } catch (NullPointerException | IllegalArgumentException e) {
+                    channelList, timing, deviceCapabilities == null ? null : Arrays.asList(deviceCapabilities),
+                    specificName, iconName);
+        } catch (IllegalArgumentException e) {
             throw new JsonParseException(e);
         }
     }

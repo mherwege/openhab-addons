@@ -12,6 +12,7 @@
  */
 package org.openhab.io.neeo.internal.models;
 
+import java.math.BigDecimal;
 import java.util.Objects;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
@@ -107,12 +108,14 @@ public class NeeoDeviceChannelRange {
         final StateDescription sd = item.getStateDescription();
         int min = 0, max = 100;
 
-        if (sd != null && sd.getMinimum() != null) {
-            min = sd.getMinimum().intValue();
+        final BigDecimal minimum = sd == null ? null : sd.getMinimum();
+        if (minimum != null) {
+            min = minimum.intValue();
         }
 
-        if (sd != null && sd.getMaximum() != null) {
-            max = sd.getMaximum().intValue();
+        final BigDecimal maximum = sd == null ? null : sd.getMaximum();
+        if (maximum != null) {
+            max = maximum.intValue();
         }
 
         if (max < min) {

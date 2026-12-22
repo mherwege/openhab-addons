@@ -132,17 +132,17 @@ public class NeeoDevice {
             final Entry<String, ItemSubType> key = new AbstractMap.SimpleEntry<>(channel.getItemName(),
                     channel.getSubType());
 
-            if (!uniqueIds.containsKey(key)) {
-                uniqueIds.put(key, new HashSet<>());
+            Set<Integer> ids = uniqueIds.get(key);
+            if (ids == null) {
+                ids = new HashSet<>();
+                uniqueIds.put(key, ids);
             }
-            final Set<Integer> ids = uniqueIds.get(key);
 
-            final Integer channelNbr = channel.getChannelNbr();
-            if (ids.contains(channelNbr)) {
+            final int channelNbr = channel.getChannelNbr();
+            if (!ids.add(channelNbr)) {
                 throw new IllegalArgumentException(
                         "Channel '" + itemName + "' didn't have a unique channel number: " + channelNbr);
             }
-            ids.add(channelNbr);
 
             if (channel.getType() != NeeoCapabilityType.EXCLUDE && channel.getKind() == NeeoDeviceChannelKind.ITEM) {
                 final String label = channel.getLabel();

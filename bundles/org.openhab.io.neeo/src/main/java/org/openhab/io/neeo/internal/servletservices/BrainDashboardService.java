@@ -139,7 +139,7 @@ public class BrainDashboardService extends DefaultServletService {
             } else {
                 logger.debug("Unknown get path: {}", String.join(",", paths));
             }
-        } catch (JsonParseException | IllegalArgumentException | NullPointerException e) {
+        } catch (JsonParseException | IllegalArgumentException e) {
             logger.debug("Exception handling get: {}", e.getMessage(), e);
             NeeoUtil.write(resp, gson.toJson(new ReturnStatus(e.getMessage())));
         }
@@ -161,8 +161,8 @@ public class BrainDashboardService extends DefaultServletService {
 
         try {
             if ("removebrain".equalsIgnoreCase(paths[0])) {
-                final BrainInfo info = gson.fromJson(req.getReader(), BrainInfo.class);
-                final String brainId = info.getBrainId();
+                final BrainInfo info = NeeoUtil.readBody(gson, req, BrainInfo.class);
+                final String brainId = info == null ? null : info.getBrainId();
                 if (brainId == null) {
                     NeeoUtil.write(resp, gson.toJson(new ReturnStatus("BrainID not specified")));
                 } else if (service.removeBrain(brainId)) {
@@ -175,8 +175,8 @@ public class BrainDashboardService extends DefaultServletService {
                 if (!authorizeAddBrain(req, resp)) {
                     return;
                 }
-                final BrainInfo info = gson.fromJson(req.getReader(), BrainInfo.class);
-                final String brainIp = info.getBrainIp();
+                final BrainInfo info = NeeoUtil.readBody(gson, req, BrainInfo.class);
+                final String brainIp = info == null ? null : info.getBrainIp();
                 if (brainIp == null) {
                     NeeoUtil.write(resp, gson.toJson(new ReturnStatus("BrainIP not specified")));
                 } else if (service.addBrain(brainIp)) {
@@ -188,7 +188,7 @@ public class BrainDashboardService extends DefaultServletService {
             } else {
                 logger.debug("Unknown get path: {}", String.join(",", paths));
             }
-        } catch (JsonParseException | IllegalArgumentException | NullPointerException e) {
+        } catch (JsonParseException | IllegalArgumentException e) {
             logger.debug("Exception handling get: {}", e.getMessage(), e);
             NeeoUtil.write(resp, gson.toJson(new ReturnStatus(e.getMessage())));
         }

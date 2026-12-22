@@ -61,6 +61,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
@@ -218,6 +219,19 @@ public class NeeoUtil {
     }
 
     /**
+     * Reads the JSON body of a request
+     *
+     * @param gson the {@link Gson} to use
+     * @param req the request
+     * @param type the type to convert the body to
+     * @return the converted body, null if it is empty
+     * @throws IOException Signals that an I/O exception has occurred.
+     */
+    public static <T> @Nullable T readBody(Gson gson, HttpServletRequest req, Class<T> type) throws IOException {
+        return gson.fromJson(req.getReader(), type);
+    }
+
+    /**
      * Write a response out to the {@link HttpServletResponse}
      *
      * @param resp the non-null {@link HttpServletResponse}
@@ -338,8 +352,9 @@ public class NeeoUtil {
         Objects.requireNonNull(cmd, "cmd cannot be null");
         requireNotEmpty(enumName, "enumName cannot be null");
 
-        if (cmd.isEnum()) {
-            for (Command cmdEnum : cmd.getEnumConstants()) {
+        final Command[] cmdEnums = cmd.getEnumConstants();
+        if (cmdEnums != null) {
+            for (Command cmdEnum : cmdEnums) {
                 if (((Enum<?>) cmdEnum).name().equalsIgnoreCase(enumName)) {
                     return cmdEnum;
                 }
@@ -406,7 +421,8 @@ public class NeeoUtil {
         }
 
         if (channelType != null) {
-            final String format = channelType.getState() == null ? null : channelType.getState().getPattern();
+            final StateDescription sd = channelType.getState();
+            final String format = sd == null ? null : sd.getPattern();
             if (format == null || format.isEmpty()) {
                 if ("datetime".equalsIgnoreCase(channelType.getItemType())) {
                     return "%tF %<tT";

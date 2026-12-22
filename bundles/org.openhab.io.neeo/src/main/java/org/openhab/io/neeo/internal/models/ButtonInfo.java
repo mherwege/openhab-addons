@@ -39,8 +39,8 @@ public class ButtonInfo {
      * @param suffix a non-null, non-empty suffix
      */
     public ButtonInfo(final String label, final String suffix) {
-        NeeoUtil.requireNotEmpty("label", "label cannot be null or empty");
-        NeeoUtil.requireNotEmpty("suffix", "suffix cannot be null or empty");
+        NeeoUtil.requireNotEmpty(label, "label cannot be null or empty");
+        NeeoUtil.requireNotEmpty(suffix, "suffix cannot be null or empty");
 
         this.label = label;
         this.suffix = suffix;

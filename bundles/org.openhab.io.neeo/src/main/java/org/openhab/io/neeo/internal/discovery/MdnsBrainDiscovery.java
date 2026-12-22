@@ -392,7 +392,10 @@ public class MdnsBrainDiscovery extends AbstractBrainDiscovery {
     private void save() {
         try {
             // ensure full path exists
-            file.getParentFile().mkdirs();
+            final File directory = file.getParentFile();
+            if (directory != null) {
+                directory.mkdirs();
+            }
 
             final List<String> ipAddresses = systems.values().stream().map(e -> e.getHostAddress())
                     .collect(Collectors.toList());

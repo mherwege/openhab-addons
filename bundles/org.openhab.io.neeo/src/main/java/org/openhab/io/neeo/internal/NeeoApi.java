@@ -655,7 +655,13 @@ public class NeeoApi implements AutoCloseable {
             throw resp.createException();
         }
 
-        for (NeeoRecipe recipe : GSON.fromJson(resp.getContent(), NeeoRecipe[].class)) {
+        final NeeoRecipe[] recipes = GSON.fromJson(resp.getContent(), NeeoRecipe[].class);
+        if (recipes == null) {
+            logger.debug("Brain {} returned no recipes", brainId);
+            return;
+        }
+
+        for (NeeoRecipe recipe : recipes) {
             if (deviceKey.equalsIgnoreCase(recipe.getUid())) {
                 final NeeoRecipeUrls urls = recipe.getUrls();
                 final String url = urls == null ? null : (on ? urls.getSetPowerOn() : urls.getSetPowerOff());

@@ -122,7 +122,7 @@ public class ThingDashboardService extends DefaultServletService {
             } else {
                 logger.debug("Unknown get path: {}", String.join(",", paths));
             }
-        } catch (JsonParseException | IllegalArgumentException | NullPointerException e) {
+        } catch (JsonParseException | IllegalArgumentException e) {
             logger.debug("Exception handling get: {}", e.getMessage(), e);
             NeeoUtil.write(resp, gson.toJson(new ReturnStatus(e.getMessage())));
         }
@@ -144,7 +144,10 @@ public class ThingDashboardService extends DefaultServletService {
 
         try {
             if ("updatedevice".equalsIgnoreCase(paths[0])) {
-                final NeeoDevice device = gson.fromJson(req.getReader(), NeeoDevice.class);
+                final NeeoDevice device = NeeoUtil.readBody(gson, req, NeeoDevice.class);
+                if (device == null) {
+                    throw new IllegalArgumentException("Device not specified");
+                }
                 final NeeoDevice stored = context.getDefinitions().put(device);
 
                 for (NeeoBrainServlet servlet : service.getServlets()) {
@@ -192,7 +195,7 @@ public class ThingDashboardService extends DefaultServletService {
             } else {
                 logger.debug("Unknown post path: {}", String.join(",", paths));
             }
-        } catch (JsonParseException | IllegalArgumentException | NullPointerException e) {
+        } catch (JsonParseException | IllegalArgumentException e) {
             logger.debug("Exception handling post: {}", e.getMessage(), e);
             NeeoUtil.write(resp, gson.toJson(new ReturnStatus(e.getMessage())));
         }

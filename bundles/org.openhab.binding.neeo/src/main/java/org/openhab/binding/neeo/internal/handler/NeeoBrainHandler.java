@@ -204,9 +204,16 @@ public class NeeoBrainHandler extends BaseBridgeHandler {
                 forwardActionServlet = new NeeoForwardActionsServlet(scheduler, json -> {
                     triggerChannel(NeeoConstants.CHANNEL_BRAIN_FOWARDACTIONS, json);
 
-                    final NeeoAction action = Objects.requireNonNull(gson.fromJson(json, NeeoAction.class));
-                    getThing().getThings().stream().map(Thing::getHandler).filter(NeeoRoomHandler.class::isInstance)
-                            .forEach(h -> ((NeeoRoomHandler) h).processAction(action));
+                    final NeeoAction action = gson.fromJson(json, NeeoAction.class);
+                    if (action == null) {
+                        logger.debug("Ignoring empty forward action");
+                        return;
+                    }
+                    for (Thing room : getThing().getThings()) {
+                        if (room.getHandler() instanceof NeeoRoomHandler roomHandler) {
+                            roomHandler.processAction(action);
+                        }
+                    }
                 }, config.getForwardChain(), httpClient);
 
                 NeeoUtil.checkInterrupt();

@@ -137,7 +137,10 @@ public class NeeoDeviceDefinitions {
         logger.debug("Saving devices to {}", file.toPath());
         try {
             // ensure full path exists
-            file.getParentFile().mkdirs();
+            final File directory = file.getParentFile();
+            if (directory != null) {
+                directory.mkdirs();
+            }
 
             final List<NeeoDevice> devices = new ArrayList<>();
 
