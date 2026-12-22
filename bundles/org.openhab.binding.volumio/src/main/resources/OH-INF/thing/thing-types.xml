@@ -36,7 +36,10 @@
 			<channel id="sample-rate" typeId="sample-rate"/>
 			<channel id="bit-depth" typeId="bit-depth"/>
 			<channel id="browse" typeId="browse"/>
-			<channel id="browse-title" typeId="browse-title"/>
+			<channel id="browse-title" typeId="system.media-title">
+				<label>Browse Title</label>
+				<description>Title of the selected container or track in the music library</description>
+			</channel>
 			<channel id="browse-action" typeId="browse-action"/>
 			<channel id="search" typeId="search"/>
 		</channels>
@@ -254,13 +257,6 @@
 		<description>URI of the selected container or track in the music library. The options are the entries of the
 			container, with ".." to go up.</description>
 		<autoUpdatePolicy>veto</autoUpdatePolicy>
-	</channel-type>
-
-	<channel-type id="browse-title">
-		<item-type>String</item-type>
-		<label>Browse Title</label>
-		<description>Title of the selected container or track in the music library</description>
-		<state readOnly="true"/>
 	</channel-type>
 
 	<channel-type id="browse-action">

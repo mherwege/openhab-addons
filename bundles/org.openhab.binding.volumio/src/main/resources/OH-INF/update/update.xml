@@ -42,7 +42,9 @@
 				<type>volumio:browse</type>
 			</add-channel>
 			<add-channel id="browse-title">
-				<type>volumio:browse-title</type>
+				<type>system:media-title</type>
+				<label>Browse Title</label>
+				<description>Title of the selected container or track in the music library</description>
 			</add-channel>
 			<add-channel id="browse-action">
 				<type>volumio:browse-action</type>
