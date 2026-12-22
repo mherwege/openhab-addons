@@ -22,6 +22,7 @@ import org.openhab.core.library.types.HSBType;
 import org.openhab.core.library.types.OnOffType;
 import org.openhab.core.library.types.OpenClosedType;
 import org.openhab.core.library.types.PercentType;
+import org.openhab.core.library.types.PlayPauseType;
 import org.openhab.core.library.types.StringType;
 import org.openhab.core.library.types.UpDownType;
 import org.openhab.core.transform.TransformationException;
@@ -46,6 +47,10 @@ import org.slf4j.LoggerFactory;
  */
 @NonNullByDefault
 public class NeeoItemValueConverter {
+
+    /** The value of a button that switches the item to its other state */
+    private static final String TOGGLE = "TOGGLE";
+
     /** The logger */
     private final Logger logger = LoggerFactory.getLogger(NeeoItemValueConverter.class);
 
@@ -241,6 +246,12 @@ public class NeeoItemValueConverter {
         }
         switch (eventType.getComponentType()) {
             case "button":
+                if (TOGGLE.equalsIgnoreCase(actionValue)) {
+                    final Command toggled = toggle(item);
+                    if (toggled != null) {
+                        return toggled;
+                    }
+                }
                 for (Class<? extends Command> cmd : item.getAcceptedCommandTypes()) {
                     final Command c = NeeoUtil.getEnum(cmd, actionValue);
                     if (c != null) {
@@ -257,5 +268,21 @@ public class NeeoItemValueConverter {
                 break;
         }
         return TypeParser.parseCommand(item.getAcceptedCommandTypes(), actionValue);
+    }
+
+    /**
+     * Gets the command that switches the item to its other state
+     *
+     * @param item the item
+     * @return the command, null if the item can't be switched
+     */
+    private static @Nullable Command toggle(Item item) {
+        if (item.getAcceptedCommandTypes().contains(PlayPauseType.class)) {
+            return item.getState() == PlayPauseType.PLAY ? PlayPauseType.PAUSE : PlayPauseType.PLAY;
+        }
+        if (item.getAcceptedCommandTypes().contains(OnOffType.class)) {
+            return OnOffType.from(item.getStateAs(OnOffType.class) != OnOffType.ON);
+        }
+        return null;
     }
 }

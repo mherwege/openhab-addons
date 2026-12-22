@@ -302,6 +302,7 @@ At the time of this writing, the following NEEO capability types are supported:
 1. Text Label - this will simply take the toString() of the item value and optionally format via the Java String Format found in the "Format/Command" field before sending it to the NEEO brain.
 1. Button - this will create a virtual button with the text from the "NEEO Label".
 Upon pressing the button, the specified command in the "Format/Command" will be sent to the item (or ON will be sent if nothing has been specified).
+The command `TOGGLE` switches between ON and OFF, or between PLAY and PAUSE for a player.
 Please note that you can also specify a hard button in the "NEEO Label"; in which case, nothing will appear on the NEEO remote screen and the action will occur from the NEEO remote hard button.
 You must specify all the hard buttons for a capability (as specified in the NEEO SDK documentation) for the button to work.
 Example: if you only defined VOLUME DOWN but not VOLUME UP, the button will not work on the remote.
