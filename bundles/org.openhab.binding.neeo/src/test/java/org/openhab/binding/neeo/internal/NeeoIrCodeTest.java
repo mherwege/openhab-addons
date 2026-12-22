@@ -44,6 +44,34 @@ public class NeeoIrCodeTest {
     }
 
     @Test
+    public void learnedCodeOfTheFirstPressIsUsed() {
+        // 2 codes, and after 273 ms a part of the next press
+        assertEquals("sendir,1:1,1,37037,1,1,65,64,32,3395,65,64,32,3395",
+                NeeoIrCode.learnedToSendir("f=37037&s=65.64.32.3395.65.64.32.10124.65.32.32.64"));
+    }
+
+    @Test
+    public void incompleteRepeatOfALearnedCodeIsDropped() {
+        assertEquals("sendir,1:1,1,38000,1,1,342,171,21,1500",
+                NeeoIrCode.learnedToSendir("f=38000&s=342.171.21.1500.342.85"));
+        assertEquals("sendir,1:1,1,38000,1,1,342,171,21,1500,342,85,21,1500",
+                NeeoIrCode.learnedToSendir("f=38000&s=342.171.21.1500.342.85.21"));
+    }
+
+    @Test
+    public void learnedCodeWithoutRepeatGetsAnEnd() {
+        assertEquals("sendir,1:1,1,38000,1,1,342,171,21,3800", NeeoIrCode.learnedToSendir("f=38000&s=342.171.21"));
+    }
+
+    @Test
+    public void incompleteLearnedCodesAreRejected() {
+        for (String learned : new String[] { "", "f=0&s=", "f=38000&s=", "f=38000&s=342", "f=38000&s=342.171",
+                "f=38000&s=342.171.21.64" }) {
+            assertThrows(IllegalArgumentException.class, () -> NeeoIrCode.learnedToSendir(learned), learned);
+        }
+    }
+
+    @Test
     public void invalidCodesAreRejected() {
         for (String code : new String[] { "", "text", "sendir", "sendir,1:1,1,38000,1,1", "sendir,1:1,1,38000,1,1,67",
                 "sendir,1:1,1,38000,1,1,67,34,31", "sendir,1:1,1,38000,1,1,67,34&x=1", "0000 006D 0002 0000 0156 00AB",

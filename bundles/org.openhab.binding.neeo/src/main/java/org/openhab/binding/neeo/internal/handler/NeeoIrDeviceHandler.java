@@ -12,13 +12,20 @@
  */
 package org.openhab.binding.neeo.internal.handler;
 
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.binding.neeo.internal.NeeoConstants;
 import org.openhab.binding.neeo.internal.NeeoIrCode;
+import org.openhab.binding.neeo.internal.action.NeeoIrDeviceActions;
+import org.openhab.core.config.core.Configuration;
 import org.openhab.core.library.types.OnOffType;
 import org.openhab.core.thing.Bridge;
 import org.openhab.core.thing.Channel;
@@ -28,6 +35,9 @@ import org.openhab.core.thing.ThingStatus;
 import org.openhab.core.thing.ThingStatusDetail;
 import org.openhab.core.thing.ThingStatusInfo;
 import org.openhab.core.thing.binding.BaseThingHandler;
+import org.openhab.core.thing.binding.ThingHandlerCallback;
+import org.openhab.core.thing.binding.ThingHandlerService;
+import org.openhab.core.thing.binding.builder.ChannelBuilder;
 import org.openhab.core.types.Command;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -42,6 +52,8 @@ public class NeeoIrDeviceHandler extends BaseThingHandler {
 
     private final Logger logger = LoggerFactory.getLogger(NeeoIrDeviceHandler.class);
 
+    private static final Pattern CHANNEL_ID = Pattern.compile("[A-Za-z0-9_-]+");
+
     /** The codes to send by channel id */
     private volatile Map<String, String> codes = Map.of();
 
@@ -54,6 +66,11 @@ public class NeeoIrDeviceHandler extends BaseThingHandler {
 
     @Override
     public void initialize() {
+        readCodes();
+        updateThingStatus();
+    }
+
+    private void readCodes() {
         final Map<String, String> newCodes = new HashMap<>();
         String error = null;
         for (Channel channel : getThing().getChannels()) {
@@ -67,7 +84,6 @@ public class NeeoIrDeviceHandler extends BaseThingHandler {
         }
         codes = Map.copyOf(newCodes);
         codeError = error;
-        updateThingStatus();
     }
 
     @Override
@@ -87,6 +103,66 @@ public class NeeoIrDeviceHandler extends BaseThingHandler {
         } else {
             updateStatus(ThingStatusDetail.BRIDGE_OFFLINE);
         }
+    }
+
+    /**
+     * Learns the IR code of a button of a remote, and saves it in a channel. This waits for 10 seconds, the button has
+     * to be pressed in that time.
+     *
+     * @param channelId the id of the channel, it is created if it does not exist yet
+     * @param label the label of the channel, null or empty to keep it or to use the id
+     * @return a message with the result
+     */
+    public String learnButton(String channelId, @Nullable String label) {
+        if (!CHANNEL_ID.matcher(channelId).matches()) {
+            return "Invalid channel ID, use only letters, digits, '-' and '_'";
+        }
+        final Bridge bridge = getBridge();
+        if (bridge == null || !(bridge.getHandler() instanceof NeeoBrainHandler brainHandler)) {
+            return "No NEEO Brain to learn the IR code";
+        }
+        final String code;
+        try {
+            code = brainHandler.learnIr();
+        } catch (IOException | IllegalArgumentException e) {
+            return "Not learned: " + e.getMessage();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return "Not learned: interrupted";
+        }
+        return saveButton(channelId, label == null ? "" : label, code);
+    }
+
+    private String saveButton(String channelId, String label, String code) {
+        final ThingHandlerCallback callback = getCallback();
+        if (callback == null) {
+            return "Not saved, the Thing was removed or disabled. The code is " + code;
+        }
+        final ChannelUID channelUID = new ChannelUID(getThing().getUID(), channelId);
+        final Channel oldChannel = getThing().getChannel(channelUID);
+        final ChannelBuilder builder = oldChannel != null ? ChannelBuilder.create(oldChannel)
+                : callback.createChannelBuilder(channelUID, NeeoConstants.IR_BUTTON_UID).withLabel(channelId);
+        builder.withConfiguration(new Configuration(Map.of(NeeoConstants.CONFIG_IR_CODE, code)));
+        if (!label.isBlank()) {
+            builder.withLabel(label);
+        }
+
+        // keep the order of the channels
+        final List<Channel> channels = new ArrayList<>(getThing().getChannels());
+        if (oldChannel != null) {
+            channels.set(channels.indexOf(oldChannel), builder.build());
+        } else {
+            channels.add(builder.build());
+        }
+        updateThing(editThing().withChannels(channels).build());
+        readCodes();
+        updateThingStatus();
+        return (oldChannel != null ? "Changed channel " : "Added channel ") + channelId + ": " + code;
+    }
+
+    @Override
+    public Collection<Class<? extends ThingHandlerService>> getServices() {
+        return List.of(NeeoIrDeviceActions.class);
     }
 
     @Override

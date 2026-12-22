@@ -12,6 +12,7 @@
  */
 package org.openhab.binding.neeo.internal;
 
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -34,6 +35,18 @@ public class NeeoIrCode {
 
     /** The length in µs of the unit in which a Pronto code gives the carrier frequency */
     private static final double PRONTO_CLOCK = 0.241246;
+
+    /** A learned code: the frequency, and the on and off times starting with an on time */
+    private static final Pattern LEARNED = Pattern.compile("f=(\\d+)&s=(\\d+(?:\\.\\d+)*)");
+
+    /** An off time in ms from which it separates 2 repeats of a code, inside a code these are shorter */
+    private static final int REPEAT_GAP_MS = 10;
+
+    /** An off time in ms from which it separates 2 presses of a button, repeats while holding it are closer */
+    private static final int PRESS_GAP_MS = 150;
+
+    /** The off time in ms after a code without repeats */
+    private static final int END_GAP_MS = 100;
 
     private NeeoIrCode() {
     }
@@ -59,6 +72,46 @@ public class NeeoIrCode {
             return prontoToSendir(pronto);
         }
         throw new IllegalArgumentException("Not a sendir or learned Pronto code");
+    }
+
+    /**
+     * Converts a code learned by the brain. It may have more than one press of the button, and may be cut off in the
+     * middle of a code. Only the complete codes of the first press are used.
+     *
+     * @param learned the result of the brain
+     * @return the code in sendir format
+     * @throws IllegalArgumentException if there is no complete code
+     */
+    public static String learnedToSendir(String learned) {
+        final Matcher matcher = LEARNED.matcher(learned.trim());
+        if (!matcher.matches()) {
+            throw new IllegalArgumentException("No IR code received");
+        }
+        final int frequency = Integer.parseInt(matcher.group(1));
+        final int[] times = Pattern.compile("\\.").splitAsStream(matcher.group(2)).mapToInt(Integer::parseInt)
+                .toArray();
+
+        int end = 0;
+        int gap = 0;
+        for (int i = 1; i < times.length; i += 2) {
+            final long ms = 1000L * times[i] / Math.max(1, frequency);
+            if (ms >= REPEAT_GAP_MS) {
+                end = i;
+                if (ms >= PRESS_GAP_MS) {
+                    break;
+                }
+                gap = times[i];
+            } else if (i == times.length - 2) {
+                // ends with an on time, so the last code is complete
+                end = times.length;
+            }
+        }
+        if (end == 0) {
+            throw new IllegalArgumentException("The IR code is not complete");
+        }
+        return "sendir,1:1,1," + frequency + ",1,1,"
+                + IntStream.of(times).limit(end).mapToObj(String::valueOf).collect(Collectors.joining(",")) + ","
+                + (gap > 0 ? gap : frequency * END_GAP_MS / 1000);
     }
 
     private static String prontoToSendir(String pronto) {

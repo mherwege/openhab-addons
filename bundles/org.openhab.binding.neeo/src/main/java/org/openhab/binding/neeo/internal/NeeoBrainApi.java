@@ -21,6 +21,7 @@ import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
+import org.eclipse.jdt.annotation.Nullable;
 import org.eclipse.jetty.client.HttpClient;
 import org.eclipse.jetty.http.HttpStatus;
 import org.openhab.binding.neeo.internal.models.ExecuteResult;
@@ -223,6 +224,40 @@ public class NeeoBrainApi implements AutoCloseable {
         if (resp.getHttpCode() != HttpStatus.OK_200) {
             throw resp.createException();
         }
+    }
+
+    /**
+     * Starts listening for an IR code
+     *
+     * @throws IOException if the brain can't start
+     */
+    public void startIrLearn() throws IOException {
+        sendGet(NeeoConstants.START_IR_LEARN);
+    }
+
+    /**
+     * Stops listening for an IR code
+     *
+     * @return the received signal, empty if there is none
+     * @throws IOException if the brain did not answer
+     */
+    public String stopIrLearn() throws IOException {
+        final IrLearnResult result = gson.fromJson(sendGet(NeeoConstants.STOP_IR_LEARN), IrLearnResult.class);
+        final String signal = result == null ? null : result.result;
+        return signal == null ? "" : signal;
+    }
+
+    private String sendGet(String path) throws IOException {
+        final HttpResponse resp = request.get().sendGetCommand(urlBuilder.append(path).toString());
+        if (resp.getHttpCode() != HttpStatus.OK_200) {
+            throw resp.createException();
+        }
+        return resp.getContent();
+    }
+
+    /** The result of learning an IR code */
+    private static class IrLearnResult {
+        private @Nullable String result;
     }
 
     /**

@@ -76,6 +76,9 @@ public class NeeoConstants {
     public static final String DEVICE_GROUP_MACROS_ID = "macros";
     public static final ChannelTypeUID DEVICE_MACRO_STATUS_UID = new ChannelTypeUID(BINDING_ID, "device-macros-status");
 
+    /** The IR device channel constants */
+    public static final ChannelTypeUID IR_BUTTON_UID = new ChannelTypeUID(BINDING_ID, "ir-button");
+
     public static final String WEBAPP_FORWARDACTIONS = "/neeo/binding/{brainid}/forwardactions";
 
     /** The default port the brain listens on. */
@@ -96,4 +99,6 @@ public class NeeoConstants {
     public static final String TRIGGER_MACRO = PROJECTS_HOME
             + "/rooms/{roomkey}/devices/{devicekey}/macros/{macrokey}/trigger";
     public static final String SEND_IR = "/irblaster/send_ir?code={code}";
+    public static final String START_IR_LEARN = "/irblaster/startIrLearn";
+    public static final String STOP_IR_LEARN = "/irblaster/stopIrLearn";
 }

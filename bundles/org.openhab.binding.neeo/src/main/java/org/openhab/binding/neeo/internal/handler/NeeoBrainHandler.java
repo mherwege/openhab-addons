@@ -27,6 +27,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReadWriteLock;
@@ -38,6 +39,7 @@ import org.eclipse.jetty.client.HttpClient;
 import org.openhab.binding.neeo.internal.NeeoBrainApi;
 import org.openhab.binding.neeo.internal.NeeoBrainConfig;
 import org.openhab.binding.neeo.internal.NeeoConstants;
+import org.openhab.binding.neeo.internal.NeeoIrCode;
 import org.openhab.binding.neeo.internal.NeeoUtil;
 import org.openhab.binding.neeo.internal.action.NeeoBrainActions;
 import org.openhab.binding.neeo.internal.models.NeeoAction;
@@ -100,6 +102,12 @@ public class NeeoBrainHandler extends BaseBridgeHandler {
     /** The {@link NeeoBrainApi} (null until set by {@link #initializationTask}) */
     @Nullable
     private NeeoBrainApi neeoBrainApi;
+
+    /** How long to wait for the button of a remote when learning its IR code */
+    private static final int IR_LEARN_MS = 10_000;
+
+    /** Set while learning an IR code, the brain can learn only one at a time */
+    private final AtomicBoolean isLearningIr = new AtomicBoolean();
 
     /** The path to the forward action servlet - will be null if not enabled */
     @Nullable
@@ -294,6 +302,37 @@ public class NeeoBrainHandler extends BaseBridgeHandler {
             api.sendIr(code);
         } catch (IOException e) {
             logger.warn("Could not send IR code: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * Learns an IR code. This waits for 10 seconds, a button of the remote has to be pressed in that time.
+     *
+     * @return the code in sendir format
+     * @throws IOException if the brain can't learn a code now
+     * @throws IllegalArgumentException if there was no complete code
+     * @throws InterruptedException if interrupted while waiting
+     */
+    public String learnIr() throws IOException, InterruptedException {
+        final NeeoBrainApi api = getNeeoBrainApi();
+        if (api == null) {
+            throw new IOException("Not connected to the brain");
+        }
+        if (!isLearningIr.compareAndSet(false, true)) {
+            throw new IOException("Already learning another IR code");
+        }
+        try {
+            final String signal;
+            api.startIrLearn();
+            try {
+                Thread.sleep(IR_LEARN_MS);
+            } finally {
+                signal = api.stopIrLearn();
+            }
+            logger.debug("Learned IR signal: {}", signal);
+            return NeeoIrCode.learnedToSendir(signal);
+        } finally {
+            isLearningIr.set(false);
         }
     }
 

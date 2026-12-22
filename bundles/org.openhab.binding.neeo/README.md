@@ -285,6 +285,15 @@ The NEEO Brain has the action `sendIr(code)` to send an IR code from a rule, in 
 getActions("neeo", "neeo:brain:home").sendIr("sendir,1:1,1,38000,1,1,342,171,21,64,21,3800")
 ```
 
+The NEEO IR Device has the action `learnButton(channelId, label)` to learn the IR code of a button of a remote.
+Start it from the page of the Thing in the UI, then point the remote at the NEEO Brain and press the button once within 10 seconds.
+The code is saved in the channel with this ID, and the channel is created if it doesn't exist.
+The `label` is optional.
+The action returns what was saved, or why it failed.
+
+Learned channels are only kept if the Thing was created in the UI.
+For a Thing in a file, copy the code from the result to the file.
+
 ## Full Example
 
 .things
