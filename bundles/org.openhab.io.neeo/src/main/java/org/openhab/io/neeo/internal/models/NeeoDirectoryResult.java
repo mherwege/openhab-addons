@@ -12,8 +12,9 @@
  */
 package org.openhab.io.neeo.internal.models;
 
+import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Objects;
+import java.util.List;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
@@ -29,6 +30,9 @@ import com.google.gson.annotations.SerializedName;
  */
 @NonNullByDefault
 public class NeeoDirectoryResult {
+    /** The most items the brain accepts in one page */
+    static final int MAX_ITEMS = 64;
+
     /** The title of the directory */
     private final String title;
 
@@ -41,7 +45,7 @@ public class NeeoDirectoryResult {
     /** The total number of items overally */
     private final int totalMatchingItems;
 
-    /** The browse identifier (not used for lists) */
+    /** The browse identifier of the list, null for the top level */
     @Nullable
     private final String browseIdentifier;
 
@@ -53,27 +57,35 @@ public class NeeoDirectoryResult {
     private final NeeoDirectoryResultMeta meta;
 
     /**
-     * Constructs the result given the request and overall directory
+     * Constructs the page of the list that is asked for in the request. Rows of tiles are not counted in the offsets
+     * and totals, as in the NEEO SDK.
      *
-     * @param req a non-null {@link NeeoDirectoryRequest}
-     * @param directory a non-null {@link NeeoDeviceChannelDirectory}
+     * @param req the {@link NeeoDirectoryRequest}
+     * @param list the {@link NeeoDirectoryList} with all entries
      */
-    public NeeoDirectoryResult(NeeoDirectoryRequest req, NeeoDeviceChannelDirectory directory) {
-        Objects.requireNonNull(req, "req cannot be null");
-        Objects.requireNonNull(directory, "directory cannot be null");
-
-        final NeeoDeviceChannelDirectoryListItem[] listItems = directory.getListItems();
-
-        this.title = directory.getLabel();
-        this.limit = Math.min(10, listItems.length);
+    public NeeoDirectoryResult(NeeoDirectoryRequest req, NeeoDirectoryList list) {
+        this.title = list.title();
+        this.limit = req.getLimit() > 0 ? Math.min(req.getLimit(), MAX_ITEMS) : MAX_ITEMS;
         this.offset = req.getOffset();
-        this.totalMatchingItems = 1;
         this.browseIdentifier = req.getBrowseIdentifier();
 
-        this.items = Arrays.stream(listItems).skip(this.offset).limit(this.limit)
-                .map(item -> new NeeoDirectoryResultItem(item.getTitle(), item.getThumbNailUri(), null,
-                        item.getItemValue(), true))
-                .toArray(NeeoDirectoryResultItem[]::new);
+        final List<NeeoDirectoryResultItem> page = new ArrayList<>();
+        int total = 0;
+        int nextOffset = this.offset;
+        for (NeeoDirectoryResultItem item : list.items()) {
+            // at least one entry that counts, or the next page would be this one again
+            final boolean hasRoom = page.size() < this.limit || nextOffset == this.offset;
+            final boolean isNext = total == nextOffset;
+            if (!item.isTileRow()) {
+                total++;
+            }
+            if (isNext && hasRoom) {
+                page.add(item);
+                nextOffset = total;
+            }
+        }
+        this.items = page.toArray(NeeoDirectoryResultItem[]::new);
+        this.totalMatchingItems = total;
 
         final NeeoDirectoryRequest current = new NeeoDirectoryRequest(this.offset, this.limit, this.browseIdentifier);
 
@@ -82,12 +94,11 @@ public class NeeoDirectoryResult {
                         this.browseIdentifier)
                 : null;
 
-        final int nextOffset = this.offset + this.items.length;
-        final NeeoDirectoryRequest next = listItems.length > nextOffset
+        final NeeoDirectoryRequest next = total > nextOffset
                 ? new NeeoDirectoryRequest(nextOffset, this.limit, this.browseIdentifier)
                 : null;
 
-        this.meta = new NeeoDirectoryResultMeta(listItems.length, listItems.length, current, previous, next);
+        this.meta = new NeeoDirectoryResultMeta(total, total, current, previous, next);
     }
 
     /**

@@ -12,9 +12,10 @@
  */
 package org.openhab.io.neeo.internal.models;
 
+import java.util.List;
+
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
-import org.openhab.io.neeo.internal.NeeoUtil;
 
 /**
  * Represents a directory list item. This class is simply used for serialization of the result back to the brain.
@@ -24,8 +25,11 @@ import org.openhab.io.neeo.internal.NeeoUtil;
  */
 @NonNullByDefault
 public class NeeoDirectoryResultItem {
-    /** The title (label) of the item */
-    private final String title;
+    /** The title of the item, null for a row of tiles */
+    private final @Nullable String title;
+
+    /** The second line of the item */
+    private final @Nullable String label;
 
     /** The URI to the thumbnail representing the item */
     private final @Nullable String thumbnailUri;
@@ -36,42 +40,71 @@ public class NeeoDirectoryResultItem {
     /** The action identifier (reflected back in a request if this is a leaf) */
     private final @Nullable String actionIdentifier;
 
+    /** What the remote does after the action */
+    private final @Nullable String uiAction;
+
     /** Whether the item is queueable (no explanation posted by NEEO) */
-    private final boolean isQueueable;
+    private final @Nullable Boolean isQueueable;
+
+    /** The images of a row of tiles, null for all other items */
+    private final @Nullable List<NeeoDirectoryResultTile> tiles;
 
     /**
-     * Creates the directory from the given items
+     * Creates an item with a title. An item without browse and action identifier is only shown.
      *
-     * @param title a non-null, non-empty title
-     * @param thumbnailUri a possibly null, possibly empty thumbnail URI
-     * @param browseIdentifier a possibly null, possibly empty browse identifier
-     * @param actionIdentifier a possibly null, possibly empty action identifier
+     * @param title the title
+     * @param label the second line, null for none
+     * @param thumbnailUri the URI to the thumbnail, null for none
+     * @param browseIdentifier identifies the list to open when the item is selected, null for none
+     * @param actionIdentifier identifies the action to execute when the item is selected, null for none
+     * @param uiAction what the remote does after the action, null to stay in the directory
      * @param isQueueable true/false if queueable
-     * @throws IllegalArgumentException if both browseIdentifier and actionIdentifier are null or empty
      */
-    public NeeoDirectoryResultItem(String title, @Nullable String thumbnailUri, @Nullable String browseIdentifier,
-            @Nullable String actionIdentifier, boolean isQueueable) {
-        NeeoUtil.requireNotEmpty(title, "title cannot be empty");
-
-        if ((browseIdentifier == null || browseIdentifier.isEmpty())
-                && (actionIdentifier == null || actionIdentifier.isEmpty())) {
-            throw new IllegalArgumentException("Either browserIdentifier or actionIdentifier must be specified");
-        }
-
+    public NeeoDirectoryResultItem(String title, @Nullable String label, @Nullable String thumbnailUri,
+            @Nullable String browseIdentifier, @Nullable String actionIdentifier, @Nullable ListUiAction uiAction,
+            boolean isQueueable) {
         this.title = title;
+        this.label = label;
         this.thumbnailUri = thumbnailUri;
         this.browseIdentifier = browseIdentifier;
         this.actionIdentifier = actionIdentifier;
+        this.uiAction = uiAction == null ? null : uiAction.toString();
         this.isQueueable = isQueueable;
+        this.tiles = null;
     }
 
     /**
-     * The title (label) of the item
+     * Creates a row of tiles
      *
-     * @return the non-null, non-empty title
+     * @param tiles the tiles, the remote has room for 2 in a row
      */
-    public String getTitle() {
+    public NeeoDirectoryResultItem(List<NeeoDirectoryResultTile> tiles) {
+        this.title = null;
+        this.label = null;
+        this.thumbnailUri = null;
+        this.browseIdentifier = null;
+        this.actionIdentifier = null;
+        this.uiAction = null;
+        this.isQueueable = null;
+        this.tiles = tiles;
+    }
+
+    /**
+     * The title of the item
+     *
+     * @return the title, null for a row of tiles
+     */
+    public @Nullable String getTitle() {
         return title;
+    }
+
+    /**
+     * The second line of the item
+     *
+     * @return the second line, null if none
+     */
+    public @Nullable String getLabel() {
+        return label;
     }
 
     /**
@@ -79,8 +112,7 @@ public class NeeoDirectoryResultItem {
      *
      * @return a possibly null, possibly empty thumbnail URI
      */
-    @Nullable
-    public String getThumbnailUri() {
+    public @Nullable String getThumbnailUri() {
         return thumbnailUri;
     }
 
@@ -89,8 +121,7 @@ public class NeeoDirectoryResultItem {
      *
      * @return a possibly null, possibly empty browse identifier
      */
-    @Nullable
-    public String getBrowseIdentifier() {
+    public @Nullable String getBrowseIdentifier() {
         return browseIdentifier;
     }
 
@@ -99,23 +130,32 @@ public class NeeoDirectoryResultItem {
      *
      * @return a possibly null, possibly empty action identifier
      */
-    @Nullable
-    public String getActionIdentifier() {
+    public @Nullable String getActionIdentifier() {
         return actionIdentifier;
     }
 
     /**
-     * Whether the item is queueable or not
+     * What the remote does after the action
      *
-     * @return true if queueable, false otherwise
+     * @return the action as the brain expects it, null if the remote stays in the directory
      */
-    public boolean isQueueable() {
-        return isQueueable;
+    public @Nullable String getUiAction() {
+        return uiAction;
+    }
+
+    /**
+     * Whether this is a row of tiles
+     *
+     * @return true for a row of tiles, false otherwise
+     */
+    public boolean isTileRow() {
+        return tiles != null;
     }
 
     @Override
     public String toString() {
-        return "NeeoDiscoveryListResultItem [title=" + title + ", thumbnailUri=" + thumbnailUri + ", browseIdentifier="
-                + browseIdentifier + ", actionIdentifier=" + actionIdentifier + ", isQueueable=" + isQueueable + "]";
+        return "NeeoDirectoryResultItem [title=" + title + ", label=" + label + ", thumbnailUri=" + thumbnailUri
+                + ", browseIdentifier=" + browseIdentifier + ", actionIdentifier=" + actionIdentifier + ", uiAction="
+                + uiAction + ", isQueueable=" + isQueueable + ", tiles=" + tiles + "]";
     }
 }

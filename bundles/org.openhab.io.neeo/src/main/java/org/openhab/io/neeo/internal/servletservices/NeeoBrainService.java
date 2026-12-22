@@ -36,11 +36,13 @@ import org.openhab.core.thing.ChannelUID;
 import org.openhab.core.thing.ThingUID;
 import org.openhab.core.thing.events.ChannelTriggeredEvent;
 import org.openhab.core.thing.events.ThingEventFactory;
+import org.openhab.core.transform.TransformationException;
 import org.openhab.core.types.Command;
 import org.openhab.core.types.State;
 import org.openhab.io.neeo.internal.NeeoApi;
 import org.openhab.io.neeo.internal.NeeoConstants;
 import org.openhab.io.neeo.internal.NeeoDeviceKeys;
+import org.openhab.io.neeo.internal.NeeoDirectories;
 import org.openhab.io.neeo.internal.NeeoItemValueConverter;
 import org.openhab.io.neeo.internal.NeeoUtil;
 import org.openhab.io.neeo.internal.ServiceContext;
@@ -51,6 +53,7 @@ import org.openhab.io.neeo.internal.models.NeeoDevice;
 import org.openhab.io.neeo.internal.models.NeeoDeviceChannel;
 import org.openhab.io.neeo.internal.models.NeeoDeviceChannelDirectory;
 import org.openhab.io.neeo.internal.models.NeeoDeviceChannelKind;
+import org.openhab.io.neeo.internal.models.NeeoDirectoryListSource;
 import org.openhab.io.neeo.internal.models.NeeoDirectoryRequest;
 import org.openhab.io.neeo.internal.models.NeeoDirectoryRequestAction;
 import org.openhab.io.neeo.internal.models.NeeoDirectoryResult;
@@ -99,6 +102,9 @@ public class NeeoBrainService extends DefaultServletService {
     /** The {@link NeeoItemValueConverter} used to convert values with */
     private final NeeoItemValueConverter itemConverter;
 
+    /** Provides the entries of the directories */
+    private final NeeoDirectories directories;
+
     private final PropertyChangeListener listener = new PropertyChangeListener() {
         @Override
         public void propertyChange(@Nullable PropertyChangeEvent evt) {
@@ -120,6 +126,7 @@ public class NeeoBrainService extends DefaultServletService {
 
         this.context = context;
         this.itemConverter = new NeeoItemValueConverter();
+        this.directories = new NeeoDirectories(context.getItemRegistry());
         this.api = api;
         this.api.addPropertyChangeListener(NeeoApi.CONNECTED, listener);
         scheduler.execute(() -> {
@@ -382,39 +389,76 @@ public class NeeoBrainService extends DefaultServletService {
         if (device != null) {
             final NeeoDeviceChannel channel = device.getChannel(pathInfo.getItemName(), pathInfo.getSubType(),
                     pathInfo.getChannelNbr());
-            if ("action".equalsIgnoreCase(pathInfo.getActionValue())) {
-                final NeeoDirectoryRequestAction discoveryAction = gson.fromJson(req.getReader(),
-                        NeeoDirectoryRequestAction.class);
-
-                try {
-                    final Item item = context.getItemRegistry().getItem(pathInfo.getItemName());
-                    final Command cmd = NeeoItemValueConverter.convert(item, pathInfo,
-                            discoveryAction.getActionIdentifier());
-                    if (cmd != null) {
-                        final ItemCommandEvent event = ItemEventFactory.createCommandEvent(item.getName(), cmd);
-                        logger.debug("Posting item event: {}", event);
-                        context.getEventPublisher().post(event);
-                    } else {
-                        logger.debug("Cannot set value (directory) - no command for path: {}", pathInfo);
-                    }
-                } catch (ItemNotFoundException e) {
-                    logger.debug("Cannot set value(directory)  - no linked items: {}", pathInfo);
-                }
-
+            if (channel instanceof NeeoDeviceChannelDirectory directoryChannel) {
+                handleDirectory(req, resp, pathInfo, directoryChannel);
             } else {
-                if (channel instanceof NeeoDeviceChannelDirectory directoryChannel) {
-                    final NeeoDirectoryRequest discoveryRequest = gson.fromJson(req.getReader(),
-                            NeeoDirectoryRequest.class);
-                    NeeoUtil.write(resp, gson.toJson(new NeeoDirectoryResult(discoveryRequest, directoryChannel)));
-                } else {
-                    logger.debug("Channel definition for '{}' not found to directory set value ({})",
-                            pathInfo.getItemName(), pathInfo);
-                }
+                logger.debug("Channel definition for '{}' not found to directory set value ({})",
+                        pathInfo.getItemName(), pathInfo);
             }
         } else {
             logger.debug("Device definition for '{}' not found to directory set value ({})", pathInfo.getItemName(),
                     pathInfo);
 
+        }
+    }
+
+    /**
+     * Handle a directory request for a known directory: either returns a page of a list or executes the action of the
+     * selected entry
+     *
+     * @param req the request to use
+     * @param resp the response to write to
+     * @param pathInfo the path information
+     * @param channel the directory
+     * @throws IOException Signals that an I/O exception has occurred.
+     */
+    private void handleDirectory(HttpServletRequest req, HttpServletResponse resp, PathInfo pathInfo,
+            NeeoDeviceChannelDirectory channel) throws IOException {
+        try {
+            if ("action".equalsIgnoreCase(pathInfo.getActionValue())) {
+                final NeeoDirectoryRequestAction action = gson.fromJson(req.getReader(),
+                        NeeoDirectoryRequestAction.class);
+                if (action == null) {
+                    throw new IllegalArgumentException("No action in the directory request");
+                }
+                if (channel.getListSource() == NeeoDirectoryListSource.TRANSFORMATION) {
+                    directories.executeAction(channel, action.getActionIdentifier());
+                } else {
+                    sendDirectoryCommand(pathInfo, action.getActionIdentifier());
+                }
+                NeeoUtil.write(resp, gson.toJson(ReturnStatus.SUCCESS));
+            } else {
+                final NeeoDirectoryRequest body = gson.fromJson(req.getReader(), NeeoDirectoryRequest.class);
+                final NeeoDirectoryRequest request = body == null ? new NeeoDirectoryRequest(0, 0, null) : body;
+                NeeoUtil.write(resp,
+                        gson.toJson(new NeeoDirectoryResult(request, directories.getList(channel, request))));
+            }
+        } catch (TransformationException e) {
+            logger.warn("List '{}' of item '{}' failed: {}", channel.getLabel(), channel.getItemName(), e.getMessage());
+            logger.debug("Transformation {} failed", channel.getListTransformation(), e);
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    /**
+     * Sends the value of a selected directory entry to the item
+     *
+     * @param pathInfo the path information
+     * @param value the value of the entry
+     */
+    private void sendDirectoryCommand(PathInfo pathInfo, String value) {
+        try {
+            final Item item = context.getItemRegistry().getItem(pathInfo.getItemName());
+            final Command cmd = NeeoItemValueConverter.convert(item, pathInfo, value);
+            if (cmd != null) {
+                final ItemCommandEvent event = ItemEventFactory.createCommandEvent(item.getName(), cmd);
+                logger.debug("Posting item event: {}", event);
+                context.getEventPublisher().post(event);
+            } else {
+                logger.debug("Cannot set value (directory) - no command for path: {}", pathInfo);
+            }
+        } catch (ItemNotFoundException e) {
+            logger.debug("Cannot set value(directory)  - no linked items: {}", pathInfo);
         }
     }
 

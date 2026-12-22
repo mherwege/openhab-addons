@@ -25,7 +25,14 @@ import org.eclipse.jdt.annotation.Nullable;
 @NonNullByDefault
 public class NeeoDeviceChannelDirectory extends NeeoDeviceChannel {
 
+    /** Where the entries come from */
+    private final NeeoDirectoryListSource listSource;
+
+    /** The entries for {@link NeeoDirectoryListSource#ITEMS} */
     private final NeeoDeviceChannelDirectoryListItem[] listItems;
+
+    /** The transformation for {@link NeeoDirectoryListSource#TRANSFORMATION}, e.g. JS(script.js) */
+    private final String listTransformation;
 
     /**
      * Create a new channel based on the parms
@@ -39,13 +46,18 @@ public class NeeoDeviceChannelDirectory extends NeeoDeviceChannel {
      * @param value the possibly null, possibly empty value
      * @param range the possibly null range
      * @param listItems the non-null, possibly empty array of {@link NeeoDeviceChannelDirectoryListItem}
+     * @param listSource where the entries come from
+     * @param listTransformation the transformation that provides the entries, empty if there is none
      */
     public NeeoDeviceChannelDirectory(NeeoDeviceChannelKind kind, String itemName, int channelNbr,
             NeeoCapabilityType type, ItemSubType subType, String label, @Nullable String value,
-            @Nullable NeeoDeviceChannelRange range, NeeoDeviceChannelDirectoryListItem[] listItems) {
+            @Nullable NeeoDeviceChannelRange range, NeeoDeviceChannelDirectoryListItem[] listItems,
+            NeeoDirectoryListSource listSource, String listTransformation) {
         super(kind, itemName, channelNbr, type, subType, label, value, range);
 
         this.listItems = listItems;
+        this.listSource = listSource;
+        this.listTransformation = listTransformation;
     }
 
     /**
@@ -57,10 +69,29 @@ public class NeeoDeviceChannelDirectory extends NeeoDeviceChannel {
         return listItems;
     }
 
+    /**
+     * Where the entries come from
+     *
+     * @return the source of the entries
+     */
+    public NeeoDirectoryListSource getListSource() {
+        return listSource;
+    }
+
+    /**
+     * The transformation that provides the entries
+     *
+     * @return the transformation, empty if there is none
+     */
+    public String getListTransformation() {
+        return listTransformation;
+    }
+
     @Override
     public String toString() {
         return "NeeoDeviceChannelDirectory [kind=" + getKind() + ", itemName=" + getItemName() + ", channelNbr="
                 + getChannelNbr() + ", type=" + getType() + ", subType=" + getSubType() + ", label=" + getLabel()
-                + ", value=" + getValue() + ", range=" + getRange() + ", listItems=" + Arrays.toString(listItems) + "]";
+                + ", value=" + getValue() + ", range=" + getRange() + ", listSource=" + listSource + ", listItems="
+                + Arrays.toString(listItems) + ", listTransformation=" + listTransformation + "]";
     }
 }

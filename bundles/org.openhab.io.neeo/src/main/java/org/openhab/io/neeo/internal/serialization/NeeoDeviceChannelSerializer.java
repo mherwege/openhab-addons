@@ -34,6 +34,7 @@ import org.openhab.io.neeo.internal.models.NeeoDeviceChannelDirectoryListItem;
 import org.openhab.io.neeo.internal.models.NeeoDeviceChannelKind;
 import org.openhab.io.neeo.internal.models.NeeoDeviceChannelRange;
 import org.openhab.io.neeo.internal.models.NeeoDeviceChannelText;
+import org.openhab.io.neeo.internal.models.NeeoDirectoryListSource;
 
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonDeserializer;
@@ -157,6 +158,8 @@ public class NeeoDeviceChannelSerializer
             jo.addProperty("labelVisible", text.isLabelVisible());
         } else if (chnl instanceof NeeoDeviceChannelDirectory directory) {
             jo.add("listItems", jsonContext.serialize(directory.getListItems()));
+            jo.add("listSource", jsonContext.serialize(directory.getListSource()));
+            jo.addProperty("listTransformation", directory.getListTransformation());
         }
 
         return jo;
@@ -206,9 +209,15 @@ public class NeeoDeviceChannelSerializer
                 final NeeoDeviceChannelDirectoryListItem[] listItems = jo.has("listItems")
                         ? context.deserialize(jo.get("listItems"), NeeoDeviceChannelDirectoryListItem[].class)
                         : new NeeoDeviceChannelDirectoryListItem[0];
+                final NeeoDirectoryListSource listSource = jo.has("listSource")
+                        ? context.deserialize(jo.get("listSource"), NeeoDirectoryListSource.class)
+                        : null;
+                final String listTransformation = NeeoUtil.getString(jo, "listTransformation");
 
                 return new NeeoDeviceChannelDirectory(kind, itemName, channelNbr, capType, itemSubType,
-                        label == null || label.isEmpty() ? NeeoUtil.NOTAVAILABLE : label, value, range, listItems);
+                        label == null || label.isEmpty() ? NeeoUtil.NOTAVAILABLE : label, value, range, listItems,
+                        listSource == null ? NeeoDirectoryListSource.ITEMS : listSource,
+                        listTransformation == null ? "" : listTransformation);
             } else {
                 return new NeeoDeviceChannel(kind, itemName, channelNbr, capType, itemSubType,
                         label == null || label.isEmpty() ? NeeoUtil.NOTAVAILABLE : label, value, range);

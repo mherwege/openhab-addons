@@ -126,10 +126,19 @@ By turning off the label and specifying the format of the text field, you will b
 You can now specify a LIST type for items.
 A list is simply a list of labels and associated values that the user can choose from on the remote (similar, in concept, to a dropdown).
 Simply choose the LIST type and press the icon that appears next to the label.
-You can then build the list by specifying:
+Choose where the entries of the list come from:
+
+- The table: entries you define yourself, see below.
+- The options of the item: the command options of the item, or its state options if it has no command options.
+  Selecting an entry sends its value to the item and closes the list.
+  The list follows the options, so it suits channels with dynamic options such as the TV channels of a set-top box.
+- A transformation: a script that provides the entries, see [Lists from a Script](#lists-from-a-script).
+
+For the table, specify for each entry:
 
 1. The value to send to openHAB if the item is chosen.
 1. The label shown on the remote for that value.
+1. What the remote does after the choice: close the list, go to the first level, go back a level or reload the list.
 1. An optional URI to an image to show for the line.
 
 The image will be scaled down by the remote.
@@ -138,6 +147,57 @@ That way the image will always be available if openHAB is running.
 
 Please note that any changes to the LIST will become active IMMEDIATELY upon saving changes.
 There is no need to drop and re-add the device if you make changes (even though the UI may say to re-add the device).
+
+##### Lists from a Script
+
+With a transformation as the source, a list can have several levels, images and actions, for instance to browse a music library.
+Enter the transformation as `JS(browse.js)`, `JS(browse.js?argument=value)` or `JS(config:js:browse?argument=value)`.
+Any transformation service will do, but a scripting language is the obvious choice.
+A list still needs an item: use a String item that isn't read-only, the item itself is not changed.
+
+The transformation is called with a JSON request:
+
+| Request                      | Expected result                                       |
+|------------------------------|-------------------------------------------------------|
+| `{}`                         | The entries of the first level                        |
+| `{"browse": "<identifier>"}` | The entries of the level that belongs to `identifier` |
+| `{"action": "<identifier>"}` | None, the script has to execute the action            |
+
+The result is a JSON object with an optional `title` and the `items`:
+
+| Property   | Description                                                                                         |
+|------------|-----------------------------------------------------------------------------------------------------|
+| `title`    | First line of the entry                                                                             |
+| `label`    | Second line of the entry                                                                            |
+| `image`    | Full URL of the image                                                                               |
+| `browse`   | Identifier of the level to open when the entry is selected                                          |
+| `action`   | Identifier of the action to execute when the entry is selected                                      |
+| `uiAction` | What the remote does after the action: `close`, `goToRoot`, `goBack`, `reload` or nothing if absent |
+| `tile`     | `true` to only show the image, over the full width                                                  |
+
+The identifiers are strings of your choice, they come back unchanged in the next request.
+Always return the complete list, it is split in pages for the remote.
+If the transformation fails, a warning is logged and the remote shows no list.
+
+```javascript
+(function (input) {
+  const request = JSON.parse(input);
+  if (request.action) {
+    items.Scene.sendCommand(request.action);
+    return '';
+  }
+  if (request.browse === 'evening') {
+    return JSON.stringify({ title: 'Evening', items: [
+      { title: 'Dinner', action: 'DINNER', uiAction: 'close' },
+      { title: 'Movie', label: 'Lights off', action: 'MOVIE', uiAction: 'close' }
+    ] });
+  }
+  return JSON.stringify({ title: 'Scenes', items: [
+    { title: 'Evening', browse: 'evening' },
+    { title: 'All off', action: 'OFF', uiAction: 'close' }
+  ] });
+})(input);
+```
 
 #### Thing to Device
 

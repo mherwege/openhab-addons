@@ -86,7 +86,21 @@
                 </div>
                 <div ng-form name="overallForm">
                 <div class="listItems-body modal-body" id="listItems-body">
-                            <button class="btn btn-xs" uib-tooltip="Add a new Virtual Thing" ng-click="$ctrl.addItem()">
+                        <p>
+                            <label>Entries from
+                                <select name="source" ng-model="$ctrl.source">
+                                    <option value="items">the table below</option>
+                                    <option value="options">the options of the item</option>
+                                    <option value="transformation">a transformation</option>
+                                </select>
+                            </label>
+                        </p>
+                        <p ng-if="$ctrl.source === 'transformation'">
+                            <input name="transformation" size="60" ng-model="$ctrl.transformation" placeholder="JS(script.js?argument=value)" required>
+                            <span class="error" ng-show="overallForm.transformation.$invalid">A transformation is required</span>
+                        </p>
+                        <div ng-if="$ctrl.source === 'items'">
+                            <button class="btn btn-xs" uib-tooltip="Add a new item" ng-click="$ctrl.addItem()">
                                 <span class="far fa-plus-square"></span>
                                 <span class="buttonText">Add Item</span>
                             </button>
@@ -130,6 +144,7 @@
                         </tr>
                         </tbody>
                         </table>
+                        </div>
                 </div>
                 <div class="listItems-footer modal-footer">
                     <button class="btn btn-primary" type="button" ng-click="$ctrl.ok()" ng-disabled="!overallForm.$valid">OK</button>
