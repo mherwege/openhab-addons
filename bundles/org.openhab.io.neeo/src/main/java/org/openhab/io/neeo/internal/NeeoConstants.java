@@ -88,6 +88,7 @@ public class NeeoConstants {
 
     /** Various brain URLs */
     private static final String NEEO_VERSION = "/v1";
+    public static final String SDK_ADAPTERS = NEEO_VERSION + "/api/sdkadapter";
     public static final String REGISTER_SDK_ADAPTER = NEEO_VERSION + "/api/registerSdkDeviceAdapter";
     public static final String UNREGISTER_SDK_ADAPTER = NEEO_VERSION + "/api/unregisterSdkDeviceAdapter";
     public static final String PROJECTS_HOME = NEEO_VERSION + "/projects/home";

@@ -51,6 +51,7 @@ import org.slf4j.LoggerFactory;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 
 /**
@@ -376,7 +377,8 @@ public class NeeoApi implements AutoCloseable {
 
     /**
      * Checks the status of the brain via a quick socket connection. If the status is unavailable, we schedule a
-     * connection attempt via {@link #scheduleConnect()} and end this task
+     * connection attempt via {@link #scheduleConnect()} and end this task. If the brain is reachable, we check that it
+     * still knows our registration, as it can lose it while staying reachable.
      */
     private void checkStatus() {
         try {
@@ -392,7 +394,83 @@ public class NeeoApi implements AutoCloseable {
             setConnected(false);
             NeeoUtil.cancel(checkStatus.getAndSet(null));
             scheduleConnect();
+            return;
         }
+
+        checkRegistration();
+    }
+
+    /**
+     * Checks that the brain still knows our registration and registers again if not. If that fails, we go offline and
+     * schedule a connection attempt via {@link #scheduleConnect()}. If the brain doesn't return a valid list of
+     * adapters, nothing is done.
+     */
+    private void checkRegistration() {
+        final HttpResponse resp = request.get().sendGetCommand(brainUrl + NeeoConstants.SDK_ADAPTERS);
+        if (resp.getHttpCode() != HttpStatus.OK_200) {
+            logger.debug("Unable to check registration of {}: {}", brainId, resp);
+            return;
+        }
+
+        try {
+            // no check status task: we are closing or reconnecting, don't interfere
+            if (isRegistered(resp.getContent(), getAdapterName()) || checkStatus.get() == null) {
+                return;
+            }
+        } catch (JsonParseException | IllegalStateException e) {
+            logger.debug("Unable to check registration of {}, invalid response: {}", brainId, e.getMessage());
+            return;
+        }
+
+        logger.debug("Brain {} lost our registration - registering again", brainId);
+        try {
+            sendRegistration();
+        } catch (IOException ex) {
+            logger.debug("Registering {} again failed - going offline: {}", brainId, ex.getMessage(), ex);
+            final ScheduledFuture<?> task = checkStatus.getAndSet(null);
+            if (task != null) {
+                setConnected(false);
+                NeeoUtil.cancel(task);
+                scheduleConnect();
+            }
+        }
+    }
+
+    /**
+     * Checks if the list of adapters returned by the brain contains the given adapter
+     *
+     * @param adapters the JSON array of adapters returned by the brain
+     * @param adapterName the adapter name to look for
+     * @return true if the adapter is registered
+     * @throws JsonParseException if the list is not valid JSON
+     * @throws IllegalStateException if the list is not an array of adapters
+     */
+    static boolean isRegistered(String adapters, String adapterName) {
+        for (JsonElement adapter : JsonParser.parseString(adapters).getAsJsonArray()) {
+            final JsonElement name = adapter.getAsJsonObject().get("name");
+            if (name != null && name.isJsonPrimitive() && adapterName.equals(name.getAsString())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Returns the name used to register this openHAB instance with the brain
+     *
+     * @return the adapter name
+     */
+    private static String getAdapterName() {
+        return NeeoConstants.ADAPTER_NAME + "-" + InstanceUUID.get();
+    }
+
+    /**
+     * Returns the registration of this openHAB instance to send to the brain
+     *
+     * @return the registration as JSON
+     */
+    private String getRegistration() {
+        return GSON.toJson(new NeeoAdapterRegistration(getAdapterName(), callbackUrl.toExternalForm()));
     }
 
     /**
@@ -435,13 +513,21 @@ public class NeeoApi implements AutoCloseable {
      */
     private void registerApi() throws IOException {
         deregisterApi();
+        sendRegistration();
+    }
 
+    /**
+     * Sends our registration to the brain. The brain keeps registrations by name, so registering again replaces an
+     * existing one.
+     *
+     * @throws IOException Signals that an I/O exception has occurred.
+     */
+    private void sendRegistration() throws IOException {
         final HttpRequest rqst = request.get();
         logger.debug("Registering {} for {}{} using callback {}", brainId, brainUrl, NeeoConstants.REGISTER_SDK_ADAPTER,
                 callbackUrl);
-        final String register = GSON.toJson(new NeeoAdapterRegistration(
-                NeeoConstants.ADAPTER_NAME + "-" + InstanceUUID.get(), callbackUrl.toExternalForm()));
-        final HttpResponse resp = rqst.sendPostJsonCommand(brainUrl + NeeoConstants.REGISTER_SDK_ADAPTER, register);
+        final HttpResponse resp = rqst.sendPostJsonCommand(brainUrl + NeeoConstants.REGISTER_SDK_ADAPTER,
+                getRegistration());
         if (resp.getHttpCode() != HttpStatus.OK_200) {
             throw resp.createException();
         }
@@ -543,10 +629,8 @@ public class NeeoApi implements AutoCloseable {
         try {
             logger.debug("Deregistering {} for {}{} using callback {}", brainId, brainUrl,
                     NeeoConstants.UNREGISTER_SDK_ADAPTER, callbackUrl);
-            final String deregister = GSON.toJson(new NeeoAdapterRegistration(
-                    NeeoConstants.ADAPTER_NAME + "-" + InstanceUUID.get(), callbackUrl.toExternalForm()));
             final HttpResponse resp = rqst.sendPostJsonCommand(brainUrl + NeeoConstants.UNREGISTER_SDK_ADAPTER,
-                    deregister);
+                    getRegistration());
             if (resp.getHttpCode() != HttpStatus.OK_200) {
                 throw resp.createException();
             }
