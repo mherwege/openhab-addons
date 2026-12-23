@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 import com.google.gson.JsonParseException;
 
 /**
- * Tests how {@link NeeoApi} checks its registration in the list of adapters returned by the brain
+ * Tests how {@link NeeoApi} handles the answers of the brain
  *
  * @author Mark Herwege - Initial contribution
  */
@@ -30,6 +30,19 @@ public class NeeoApiTest {
     private static final String NAME = "src-openHAB-11111111-2222-3333-4444-555555555555";
     private static final String OTHER = "{\"name\":\"src-0123456789\",\"host\":\"192.168.0.2\",\"port\":\"4016\"}";
     private static final String OURS = "{\"name\":\"" + NAME + "\",\"host\":\"192.168.0.2\",\"port\":\"8080\"}";
+
+    @Test
+    public void logIsEscaped() {
+        assertEquals("<pre><div><span>&lt;img src=x onerror=alert(1)&gt; &amp;</span></div></pre>",
+                NeeoApi.toHtml("<img src=x onerror=alert(1)> &\n"));
+        assertEquals("<pre><div><span></span></div></pre>", NeeoApi.toHtml(""));
+    }
+
+    @Test
+    public void logKeepsItsColors() {
+        assertEquals("<pre><div><span></span><span style='color:red;background-color:white;'>a</span></div>"
+                + "<div><span>b</span></div></pre>", NeeoApi.toHtml("\u001b[31;47ma\nb"));
+    }
 
     @Test
     public void registeredAdapterIsFound() {

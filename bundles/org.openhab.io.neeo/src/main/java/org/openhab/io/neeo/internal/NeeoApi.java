@@ -284,11 +284,20 @@ public class NeeoApi implements AutoCloseable {
         if (res.getHttpCode() != HttpStatus.OK_200) {
             throw res.createException();
         }
+        return toHtml(res.getContent());
+    }
 
+    /**
+     * Converts a log to HTML. The text itself is escaped, as it can come from any device the brain talks to.
+     *
+     * @param log the log, with ANSI codes for the colors
+     * @return the log as HTML
+     */
+    static String toHtml(String log) {
         final StringBuilder bld = new StringBuilder(1000);
         bld.append("<pre><div><span>");
 
-        final char[] resp = res.getContent().toCharArray();
+        final char[] resp = log.toCharArray();
         for (int x = 0; x < resp.length; x++) {
             final char ch = resp[x];
             final char nx = x + 1 == resp.length ? '-' : resp[x + 1];
@@ -316,23 +325,26 @@ public class NeeoApi implements AutoCloseable {
                         } else if (cint == 4) {
                             style += "font-style:italic;";
                         } else if (cint >= 30 && cint <= 37) {
-                            style += "color:" + ANSICOLORS[cint - 30];
+                            style += "color:" + ANSICOLORS[cint - 30] + ";";
                         } else if (cint >= 40 && cint <= 47) {
-                            style += "background-color:" + ANSICOLORS[cint - 40];
+                            style += "background-color:" + ANSICOLORS[cint - 40] + ";";
                         }
                     } catch (NumberFormatException e) {
                         // ignore
                     }
                 }
                 bld.append("<span style='" + style + "'>");
+            } else if (ch == '<') {
+                bld.append("&lt;");
+            } else if (ch == '>') {
+                bld.append("&gt;");
+            } else if (ch == '&') {
+                bld.append("&amp;");
             } else {
                 bld.append(ch);
             }
-            if (x + 1 == resp.length) {
-                bld.append("</span></div></pre>");
-            }
         }
-        return bld.toString();
+        return bld.append("</span></div></pre>").toString();
     }
 
     /**
