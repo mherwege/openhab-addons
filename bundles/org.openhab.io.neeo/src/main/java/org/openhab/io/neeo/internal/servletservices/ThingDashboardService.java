@@ -109,7 +109,7 @@ public class ThingDashboardService extends DefaultServletService {
             } else if ("getvirtualdevice".equalsIgnoreCase(paths[0])) {
                 final NeeoThingUID uid = context.generate(NeeoConstants.VIRTUAL_THING_TYPE);
                 final NeeoDevice device = new NeeoDevice(uid, 0, NeeoDeviceType.EXCLUDE, "NEEO Integration",
-                        "New Virtual Thing", new ArrayList<>(), null, null, null, null);
+                        "New Custom Device", new ArrayList<>(), null, null, null, null);
                 NeeoUtil.write(resp, gson.toJson(new ReturnStatus(device)));
             } else {
                 logger.debug("Unknown get path: {}", String.join(",", paths));

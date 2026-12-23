@@ -165,7 +165,7 @@ public class NeeoDeviceSerializer implements JsonSerializer<NeeoDevice>, JsonDes
         jsonObject.addProperty("thingType", uid.getThingType());
 
         if (uid.isVirtual() || uid.isEquipment()) {
-            jsonObject.addProperty("thingStatus", uid.getThingType().toUpperCase());
+            jsonObject.addProperty("thingStatus", uid.isVirtual() ? "CUSTOM" : "EQUIPMENT");
         }
 
         final ServiceContext localContext = context;

@@ -77,7 +77,7 @@ public class NeeoThingUID extends ThingUID {
     }
 
     /**
-     * Checks if this is the UID of a virtual device, defined by the user in the dashboard
+     * Checks if this is the UID of a virtual device, called a custom device in the dashboard, defined by the user
      *
      * @return true for a virtual device
      */

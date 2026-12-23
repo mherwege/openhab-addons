@@ -31,7 +31,7 @@
                 <div>
                     <table class="devicePopover">
                         <tr>
-                            <td class='popoverName'>Thing UID</td>
+                            <td class='popoverName'>Device UID</td>
                             <td class='popoverValue'>{{device.uid}}</td>
                         </tr>
                         <tr>
@@ -265,14 +265,14 @@
                 <div class="addItems-body modal-body" id="addItems-body">
                     <div class="addItems-buttons">
                         <div class="addItems-action">
-                            <button class="btn btn-xs" uib-tooltip="Add a new Virtual Thing" ng-click="$ctrl.addNewItem()">
+                            <button class="btn btn-xs" uib-tooltip="Add an item" ng-click="$ctrl.addNewItem()">
                                 <span class="far fa-plus-square"></span>
                                 <span class="buttonText">Add Item</span>
                             </button>
                         </div>
 
                         <div class="addItems-action itemDelete">
-                            <button class="btn btn-xs" uib-tooltip="Delete All Things" ng-click="$ctrl.deleteAllNewItems()">
+                            <button class="btn btn-xs" uib-tooltip="Delete all items" ng-click="$ctrl.deleteAllNewItems()">
                                 <span class="far fa-plus-square"></span>
                                 <span class="buttonText">Delete All</span>
                             </button>
@@ -295,9 +295,9 @@
                                     <small>{{ device.uid }}</small>
                                 </ui-select-choices>
                             </ui-select>
-                            <button class="btn btn-xs" uib-tooltip="Import Thing Items" ng-disabled="$ctrl.selectedDevice === undefined" ng-click="$ctrl.addThingItems()">
+                            <button class="btn btn-xs" uib-tooltip="Add the items of the selected device" ng-disabled="$ctrl.selectedDevice === undefined" ng-click="$ctrl.addThingItems()">
                                 <span class="far fa-plus-square"></span>
-                                <span class="buttonText">Add Thing Items</span>
+                                <span class="buttonText">Add Device Items</span>
                             </button>                       
                         </div>       
                     </div>
@@ -412,27 +412,27 @@
                 </uib-tab> 
                 <uib-tab index="1" >
                     <uib-tab-heading>
-                        Things <i class="glyphicon glyphicon-refresh" ng-click='ctrl.getDevices()'></i> 
+                        Devices <i class="glyphicon glyphicon-refresh" ng-click='ctrl.getDevices()'></i> 
                     </uib-tab-heading>
 
                     <div class="toolBar">
                         <div class="toolBarAction">
-                            <input ng-model="ctrl.thingSearch.name" placeholder="Search Things..."/>
+                            <input ng-model="ctrl.thingSearch.name" placeholder="Search Devices..."/>
                             <button class="btn btn-xs" uib-tooltip="Clear search" ng-disabled="ctrl.devices.length===0" ng-click="ctrl.clearSearch()">
                                 <span class="fas fa-times"></span>
                             </button>
                         </div>
                         <div class="toolBarAction">
-                            <button class="btn btn-xs" uib-tooltip="Add a new Virtual Thing" ng-disabled="ctrl.devices.length===0" ng-click="ctrl.addVirtualDevice()">
+                            <button class="btn btn-xs" uib-tooltip="Add a new custom device" ng-disabled="ctrl.devices.length===0" ng-click="ctrl.addVirtualDevice()">
                                 <span class="far fa-plus-square"></span>
-                                <span class="buttonText">Virtual</span>
+                                <span class="buttonText">Custom</span>
                             </button>
                         </div>
                     </div>
 
                     <div class="openhabThings">
-                        <div ng-if="ctrl.isRefreshingDevices === true" class="noThings empty">Refreshing Things... <div class="noThingDetails">This may take awhile if you have a large amount of things on your system.</div></div>
-                        <div ng-if="ctrl.devices.length === 0 && ctrl.isRefreshingDevices === false" class="noThings empty">No things have been defined.</div>
+                        <div ng-if="ctrl.isRefreshingDevices === true" class="noThings empty">Refreshing Devices... <div class="noThingDetails">This may take awhile if you have a large amount of things and equipment on your system.</div></div>
+                        <div ng-if="ctrl.devices.length === 0 && ctrl.isRefreshingDevices === false" class="noThings empty">No devices have been found.</div>
                         <div ng-if="ctrl.devices.length > 0 && ctrl.isRefreshingDevices === false">
                                 <div class="devices">
                                     <div class="deviceInfo title1">
@@ -497,7 +497,7 @@
                                                 <button uib-tooltip="Use the suggested types for everything that is excluded" ng-if="ctrl.isEquipment(device)" ng-click="ctrl.useSuggestedTypes(device)" class="suggestTypes btn btn-xs">
                                                     <i class="fas fa-magic" aria-hidden="true"></i>
                                                 </button>
-                                                <button uib-tooltip="Add a virtual item" ng-if="ctrl.isVirtualDevice(device)" ng-click="ctrl.addVirtualItems(device)" class="addItem btn btn-xs" ng-class="">
+                                                <button uib-tooltip="Add items" ng-if="ctrl.isVirtualDevice(device)" ng-click="ctrl.addVirtualItems(device)" class="addItem btn btn-xs" ng-class="">
                                                     <i class="far fa-plus-square" aria-hidden="true"></i>
                                                 </button>
                                                 <button uib-tooltip="Add a trigger item" ng-click="ctrl.addTriggerChannel(device)" class="addItem btn btn-xs" ng-class="">

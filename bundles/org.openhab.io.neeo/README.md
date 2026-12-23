@@ -16,7 +16,7 @@ The openHAB NEEO Integration will provide the following:
 
 - Automatic discovery of NEEO brains on the network and automatic registering of the openHAB as an SDK.
 - A NEEO dashboard tile that will show the status of NEEO Brain connections and provide the ability to customize the mapping between openHAB equipment/things/items and NEEO device/capabilities.
-- Discovery of openHAB things on the NEEO app.
+- Discovery of openHAB devices on the NEEO app.
 - Full two-way communication between openHAB and brain.
 
 Item changes in openHAB will appear in NEEO and vice versa.
@@ -41,12 +41,12 @@ If your IP address changes, the brain will no longer be able to reach the integr
 
 ### openHAB Primary Address
 
-This integration will use the primary address defined in openHAB to register itself as an SDK with the NEEO Brain (allowing the NEEO Brain to discover your things and to callback to openHAB to retrieve item values).
+This integration will use the primary address defined in openHAB to register itself as an SDK with the NEEO Brain (allowing the NEEO Brain to discover your devices and to callback to openHAB to retrieve item values).
 If you change the primary address option, this binding will de-register the old address and re-register the new address with the NEEO Brain.
 
 ## Mappings
 
-For openHAB things/items to appear on the NEEO system, you must create mappings between openHAB and NEEO.
+For openHAB equipment/things/items to appear on the NEEO system, you must create mappings between openHAB and NEEO.
 To accomplish this, go to the NEEO Integration dashboard (typically <http://localhost:8080/neeo/index.html>).
 This will open up a screen similar to the following:
 
@@ -57,7 +57,7 @@ This will open up a screen similar to the following:
 There are a number of tabs:
 
 1. Brains - will allow you to view the status of any connected brain (see Brains Tab below).
-1. Things - will allow you to manage the exposure of things to the brain (see Things Tab below).
+1. Devices - will allow you to configure the devices for the brain (see Devices Tab below).
 
 Press the refresh button (next to the tab header) to refresh the information on the particular tab.
 
@@ -82,29 +82,29 @@ Please note the integration will properly handle IP address changes.
 If the brain is assigned a new IP address, the integration will reconnect to the new IP address change when it receives the notification.
 You can force the issue immediately by doing an "Add Brain" with the new IP address.
 
-### Things Tab
+### Devices Tab
 
-The Things tab is where you specify the mappings.
+The Devices tab is where you specify the mappings.
 
 There are three types of devices listed here:
 
 1. openHAB equipment - any equipment in the semantic model of openHAB, with its points.
 1. openHAB things - any openHAB 2 Thing in the openHAB system and optionally (see configuration), any NEEO binding Thing.
-1. virtual things - these are things you defined that can mix/match any openHAB 1 or openHAB 2 item.
+1. custom devices - these are devices you defined that can mix/match any openHAB 1 or openHAB 2 item.
 
 openHAB equipment is the best fit in most cases: it already groups the items you control together, also when they come from different things.
 See openHAB Equipment below for the details.
 
 openHAB things can be mapped to a NEEO device and the items within the thing can be mapped to NEEO device capabilities (buttons, lists, switches, sliders, etc.).
-Virtual things represent a 'thing' that doesn't exist in openHAB but that you would like to define as a NEEO device.
-You can then add openHAB 1/openHAB 2 items to that virtual thing and those items will be mapped to NEEO device capabilities.
+Custom devices don't exist in openHAB as equipment or thing, but you would like to define them as a NEEO device.
+You can then add openHAB 1/openHAB 2 items to that custom device and those items will be mapped to NEEO device capabilities.
 
 There are two types of items supported:
 
 1. Any valid openHAB item (openHAB 1 or openHAB 2).
-1. Trigger channels - any trigger channel defined in an openHAB thing or any trigger channel that you add to an existing thing (regardless of whether it is an openHAB equipment, an openHAB thing or a virtual thing).
+1. Trigger channels - any trigger channel defined in an openHAB thing or any trigger channel that you add to a device (regardless of whether it is an openHAB equipment, an openHAB thing or a custom device).
 
-Trigger channels are useful to add to an existing thing if you want to add a button on NEEO that when pushed, can perform some rule that you have defined on a trigger.
+Trigger channels are useful to add to a device if you want to add a button on NEEO that when pushed, can perform some rule that you have defined on a trigger.
 
 Please review [NEEO SDK](https://github.com/NEEOInc/neeo-sdk) documentation before attempting to map.
 This document describes some (but not all) of the requirements for NEEO things and capabilities.
@@ -112,7 +112,7 @@ The NEEO SDK document is written from the perspective of writing native plugins 
 
 Mappings consist of two parts:
 
-1. Mapping of an openHAB thing to a NEEO device or the creation of a new virtual thing.
+1. Mapping of an openHAB equipment or thing to a NEEO device or the creation of a new custom device.
 1. Mapping of an openHAB item or trigger channels to one or more NEEO capabilities.
 
 Please see this screenshot for reference to the next two sections.
@@ -247,25 +247,25 @@ The same script is used for all requests, so declare everything inside the funct
 })(input);
 ```
 
-#### Thing to Device
+#### Equipment or Thing to Device
 
 The first step in mapping is to map an openHAB equipment or thing to a NEEO device type.
-You may either choose an existing openHAB equipment or thing, or create a new 'virtual' thing by pressing the "+ Virtual" button and assigning a name to it.
+You may either choose an existing openHAB equipment or thing, or create a new custom device by pressing the "+ Custom" button and assigning a name to it.
 
 The following action can then be performed:
 
-1. Press the "+" (or "-") icon to see/hide the items for the thing.
-1. Press the "i" button to see information about the thing (online status, UID on the Brain, driver version, etc).
-1. [Virtual things] Modify the device name.
-1. Specify or choose the NEEO device type for the openHAB thing.
+1. Press the "+" (or "-") icon to see/hide the items for the device.
+1. Press the "i" button to see information about the device (online status, UID on the Brain, driver version, etc).
+1. [Custom devices] Modify the device name.
+1. Specify or choose the NEEO device type for the device.
 1. [openHAB equipment] Press the magic wand icon to use the suggested types for everything that is excluded.
-1. [Virtual things] Press the "+" icon to add new items to the device.
+1. [Custom devices] Press the "+" icon to add new items to the device.
 1. Press the puzzle piece icon to add new trigger channel to the device.
-1. Press the SAVE icon to save the mapping for the openHAB thing.
+1. Press the SAVE icon to save the mapping for the device.
 1. Press the REFRESH icon to refresh the mapping to the last saved state (discarding any pending changes).
 1. [openHAB equipment and things] Press the RESTORE icon to restore the mapping to its original content (discarding any pending changes).
-1. [Virtual things] Press the DELETE icon to delete the thing.
-1. [things with trigger channel(s)] Press the code icon ("Rules template") to get example rules for the triggers.
+1. [Custom devices] Press the DELETE icon to delete the device.
+1. [devices with trigger channel(s)] Press the code icon ("Rules template") to get example rules for the triggers.
 1. [NON-ACCESSORIE/LIGHT] Specify device timings (see below).
 
 The list of device types is unknown, must match those that NEEO expects (such as "ACCESSORIE", "AUDIO", etc.), and you have the ability to enter the device type directly or select from a list of device types that have been discovered (although all may not be functional on the NEEO brain yet).
@@ -282,7 +282,7 @@ The properties page (accessible via the gear icon) will present properties speci
 ##### Advanced Properties
 
 1. The driver version can be used to override the driver version sent to the brain. Please note that this number is automatically incremented by one whenever you save the device definition.
-1. The 'Specific name' can be used to override the thing name presented to the NEEO Brain.
+1. The 'Specific name' can be used to override the device name presented to the NEEO Brain.
 1. The 'Custom Icon' can be used to assign a custom icon to the device (if left blank, the icon is assigned by the NEEO Brain according to the NEEO Type).
 
 The only 'officially' supported custom icon is "sonos"; however, you can assign any variety of icons available on the brain.
@@ -290,7 +290,7 @@ A list of some of the icons that can be assigned: ![Configuration](doc/icons.png
 
 ##### Device Timings
 
-You can specify three device timings for any non ACCESSORIE and non LIGHT thing:
+You can specify three device timings for any non ACCESSORIE and non LIGHT device:
 
 1. ON - specify how long (in milliseconds) it take the device to turn on.
 1. SWITCH - specify how long (in milliseconds) it takes the device to switch inputs.
@@ -308,7 +308,7 @@ You do NOT need to specify any POWER buttons or POWER STATE sensor nor will the 
 
 ##### UID on the Brain
 
-The Brain identifies a device by a UID of at most 48 characters, made from the UID of the thing.
+The Brain identifies a device by a UID of at most 48 characters, made from the UID of the thing, or from the item name of the equipment.
 It cuts off longer UIDs, the "i" button shows the UID as it is on the Brain.
 This is not the name you see when you search for a device on the Brain, that is the name of the device in the dashboard (the label of the equipment or thing).
 When you save a device that would get the same UID as another device, it automatically gets its own UID on the Brain, and the dashboard tells you so.
@@ -464,9 +464,9 @@ The power state capability type _REQUIRES_ a POWER ON and POWER OFF button to be
 This is a NEEO Brain requirement for the power state.
 Sending ON to the power state item will start the device (similar to POWER ON button) and will stop the device on OFF.
 
-##### Virtual Device Items
+##### Custom Device Items
 
-When you press the "+" icon (on the device) to add new items to the virtual device, you will be presented with a screen that will allow you to:
+When you press the "+" icon (on the device) to add new items to the custom device, you will be presented with a screen that will allow you to:
 
 1. Add a new item by pressing the "Add Item" button.
 1. Delete all your items by pressing the "Delete All" button.
@@ -479,12 +479,12 @@ You will NOT be able to select an item not shown in this list - all items must b
 
 You can delete individual items by pressing the "-" key next to it.
 
-Pressing OK will add those items to the virtual thing.
+Pressing OK will add those items to the custom device.
 Pressing Cancel will simply dismiss the window without performing any action.
 
 #### Trigger Channels
 
-Pressing the puzzle piece icon will add a new trigger channel to the associated thing.
+Pressing the puzzle piece icon will add a new trigger channel to the associated device.
 A trigger channel will appear as a button on the NEEO Brain (with the specified label) and when pressed, will create a trigger event (with the optional payload) to be consumed by a rule.
 You can use the code icon ("Rules template") on the device to get example rules in JavaScript for its trigger channels.
 The icon is only shown for devices with trigger channels, and can only be used when all changes are saved.
@@ -538,10 +538,10 @@ There are three files being stored by the integration.
 The file `discoveredbrains.json` contains the brains that are discovered or manually added from the 'brains' tab.
 As brains are discovered, manually added, or removed, this file will be updated.
 
-The file `neeodefinitions.json` contains the device mappings defined on the 'things' tab.
+The file `neeodefinitions.json` contains the device mappings defined on the Devices tab.
 As definitions are saved, this file will be updated.
 
-The file `driverversions.json` contains the highest driver version used for each thing.
+The file `driverversions.json` contains the highest driver version used for each device.
 The brain only picks up changes to a device when its driver version increases, so the version is kept when a device mapping is deleted.
 If this file is removed, it will be recreated from `neeodefinitions.json`, but the versions of deleted mappings are lost.
 

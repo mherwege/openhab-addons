@@ -214,11 +214,11 @@ function neeoController($scope, $http, $timeout, $window, orderBy, $uibModal, _)
                 ctrl.devices.splice(0,0,newDevice);
                 ctrl.oldDevices.splice(0,0,undefined);
             } else {
-                $.jGrowl("Error getting new virtual device: " + response.status + " " + response.statusText, {theme : 'jgrowl-error', sticky: true});
+                $.jGrowl("Error getting new custom device: " + response.status + " " + response.statusText, {theme : 'jgrowl-error', sticky: true});
             }
         }
         , function(response) {
-            $.jGrowl("Error getting new virtual device: " + response.status + " " + response.statusText, {theme : 'jgrowl-error', sticky: true});
+            $.jGrowl("Error getting new custom device: " + response.status + " " + response.statusText, {theme : 'jgrowl-error', sticky: true});
         });
     }
     
@@ -353,15 +353,15 @@ function neeoController($scope, $http, $timeout, $window, orderBy, $uibModal, _)
 
     ctrl.getSection = function(device) {
         if (device.isNewDevice) {
-            return "New (Unsaved) Things";
+            return "New (Unsaved) Devices";
         }
         if (ctrl.isEquipment(device)) {
             return "openHAB Equipment";
         }
-        return ctrl.isVirtualDevice(device) ? "Virtual Things" : "openHAB Things";
+        return ctrl.isVirtualDevice(device) ? "Custom Devices" : "openHAB Things";
     }
 
-    var sections = ["New (Unsaved) Things", "openHAB Equipment", "openHAB Things", "Virtual Things"];
+    var sections = ["New (Unsaved) Devices", "openHAB Equipment", "openHAB Things", "Custom Devices"];
 
     // sorts the devices by section and name, together with their saved state
     var sortDevices = function() {
