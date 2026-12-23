@@ -611,6 +611,10 @@ The following changes have occurred:
 
 After installing this add-on, you can configure the integration using the "NEEO Integration" settings in the UI.
 
+The options to expose all equipment (`exposeAllEquipment`) and to expose all things (`exposeAll`) are mutually exclusive, because the same items would otherwise be exposed twice.
+The settings page doesn't prevent you from enabling both.
+If you do, only the equipment is exposed and a warning is written to the log.
+
 Alternatively, you can configure the settings in the file `conf/services/neeo.cfg`:
 
 ```ini
@@ -619,12 +623,14 @@ Alternatively, you can configure the settings in the file `conf/services/neeo.cf
 # Whether to expose all equipment in the semantic model by default, with the
 # types that follow from the semantic tags and the item types. Equipment that is
 # part of another equipment is not exposed separately.
+# Can't be combined with exposeAll, if both are true only the equipment is
+# exposed and a warning is logged.
 # Default is 'false'.
 #exposeAllEquipment=true|false
 
 # Whether to expose all things by default (as accessories).
 # Can't be combined with exposeAllEquipment, if both are true only the equipment
-# is exposed.
+# is exposed and a warning is logged.
 # Default is 'false'.
 #exposeAll=true|false
 
