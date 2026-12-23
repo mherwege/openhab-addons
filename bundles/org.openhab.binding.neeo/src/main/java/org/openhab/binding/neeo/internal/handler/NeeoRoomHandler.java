@@ -35,6 +35,7 @@ import org.openhab.core.thing.Bridge;
 import org.openhab.core.thing.ChannelUID;
 import org.openhab.core.thing.ThingStatus;
 import org.openhab.core.thing.ThingStatusDetail;
+import org.openhab.core.thing.ThingStatusInfo;
 import org.openhab.core.thing.ThingUID;
 import org.openhab.core.thing.binding.BaseBridgeHandler;
 import org.openhab.core.thing.binding.BridgeHandler;
@@ -55,6 +56,9 @@ public class NeeoRoomHandler extends BaseBridgeHandler {
 
     /** The logger */
     private final Logger logger = LoggerFactory.getLogger(NeeoRoomHandler.class);
+
+    /** How long to wait before trying to initialize again */
+    private static final int RETRY_SECONDS = 60;
 
     /**
      * The initialization task (null until set by {@link #initializeTask()} and set back to null in {@link #dispose()}
@@ -272,10 +276,23 @@ public class NeeoRoomHandler extends BaseBridgeHandler {
             }
         } catch (IOException e) {
             logger.debug("IOException during initialization", e);
-            updateStatus(ThingStatusDetail.COMMUNICATION_ERROR, "Room " + config.getRoomKey() + " couldn't be found");
+            if (!Thread.currentThread().isInterrupted()) {
+                updateStatus(ThingStatusDetail.COMMUNICATION_ERROR,
+                        "Room " + config.getRoomKey() + " couldn't be found");
+                initializationTask.set(scheduler.schedule(this::initializeTask, RETRY_SECONDS, TimeUnit.SECONDS));
+            }
         } catch (InterruptedException e) {
             logger.debug("Initialization was interrupted", e);
-            updateStatus(ThingStatus.UNKNOWN, "Initialization was interrupted");
+        }
+    }
+
+    @Override
+    public void bridgeStatusChanged(ThingStatusInfo bridgeStatusInfo) {
+        if (bridgeStatusInfo.getStatus() == ThingStatus.ONLINE && roomProtocol.get() == null) {
+            // the bridge was offline until now, so we could not initialize
+            initialize();
+        } else {
+            super.bridgeStatusChanged(bridgeStatusInfo);
         }
     }
 

@@ -64,7 +64,7 @@ public class NeeoDeviceProtocol {
 
         final NeeoBrainApi api = callback.getApi();
         if (api == null) {
-            throw new IllegalArgumentException("NeeoBrainApi cannot be null");
+            throw new IOException("Not connected to the brain");
         }
 
         final NeeoRoom neeoRoom = api.getRoom(roomKey);
