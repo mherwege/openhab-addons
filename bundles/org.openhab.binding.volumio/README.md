@@ -9,6 +9,8 @@ All available Volumio (playback) modes are supported by this binding.
 ## Discovery
 
 The Volumio devices are discovered through mDNS in the local network and all devices are put in the Inbox.
+A device that is already added as a Thing is ignored, also when Volumio was installed again.
+The Thing has the UUID of the device as the property `uuid` for this, it is updated when the Thing connects.
 
 ## Thing Configuration
 

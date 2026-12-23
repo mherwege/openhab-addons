@@ -68,9 +68,11 @@ public class VolumioDiscoveryParticipant implements MDNSDiscoveryParticipant {
             properties.put("hostname", serviceInfo.getServer());
             properties.put("port", serviceInfo.getPort());
             properties.put("protocol", "http");
+            properties.put(VolumioBindingConstants.PROPERTY_UUID,
+                    serviceInfo.getPropertyString(VolumioBindingConstants.DISCOVERY_UUID_PROPERTY));
 
-            discoveryResult = DiscoveryResultBuilder.create(thingUID).withProperties(properties).withLabel(volumioName)
-                    .build();
+            discoveryResult = DiscoveryResultBuilder.create(thingUID).withProperties(properties)
+                    .withRepresentationProperty(VolumioBindingConstants.PROPERTY_UUID).withLabel(volumioName).build();
             logger.debug("DiscoveryResult: {}", discoveryResult);
         }
         return discoveryResult;
@@ -85,7 +87,7 @@ public class VolumioDiscoveryParticipant implements MDNSDiscoveryParticipant {
             return null;
         }
 
-        String uuid = serviceInfo.getPropertyString("UUID");
+        String uuid = serviceInfo.getPropertyString(VolumioBindingConstants.DISCOVERY_UUID_PROPERTY);
         if (uuid == null) {
             return null;
         }

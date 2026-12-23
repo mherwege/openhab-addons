@@ -675,9 +675,24 @@ public class VolumioHandler extends BaseThingHandler {
     }
 
     private void onConnect(VolumioService service) {
+        scheduler.execute(() -> goOnline(service));
+        service.getState();
+    }
+
+    private void goOnline(VolumioService service) {
+        String uuid = "";
+        try {
+            uuid = service.getUuid();
+        } catch (IOException e) {
+            logger.debug("Could not get the UUID: {}", e.getMessage());
+        }
         synchronized (lock) {
-            if (!service.equals(volumio)) {
+            if (!service.equals(volumio) || !service.isConnected()) {
                 return;
+            }
+            // before going online, that is when the inbox ignores the entry with the same UUID
+            if (!uuid.isEmpty()) {
+                updateProperty(VolumioBindingConstants.PROPERTY_UUID, uuid);
             }
             updateStatus(ThingStatus.ONLINE);
             if (isLinked(VolumioBindingConstants.CHANNEL_BROWSE)) {
@@ -685,7 +700,6 @@ public class VolumioHandler extends BaseThingHandler {
             }
             updateOptionsJob(service);
         }
-        service.getState();
     }
 
     private void onDisconnect(VolumioService service) {

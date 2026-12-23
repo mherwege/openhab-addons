@@ -47,6 +47,7 @@
 		<properties>
 			<property name="thingTypeVersion">1</property>
 		</properties>
+		<representation-property>uuid</representation-property>
 
 		<config-description>
 			<parameter name="hostname" type="text" required="true">

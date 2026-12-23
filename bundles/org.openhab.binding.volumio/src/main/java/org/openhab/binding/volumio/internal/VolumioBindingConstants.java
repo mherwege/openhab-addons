@@ -77,6 +77,9 @@ public class VolumioBindingConstants {
     public static final String DISCOVERY_NAME_PROPERTY = "volumioName";
     public static final String DISCOVERY_UUID_PROPERTY = "UUID";
 
+    // Thing properties
+    public static final String PROPERTY_UUID = "uuid";
+
     // config
     public static final String CONFIG_PROPERTY_HOSTNAME = "hostname";
     public static final String CONFIG_PROPERTY_PORT = "port";

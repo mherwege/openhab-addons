@@ -358,6 +358,17 @@ public class VolumioService {
         return get("search?query=" + encode(query));
     }
 
+    /**
+     * Gets the UUID that identifies the player in the network. It changes when Volumio is installed again. This waits
+     * for the result.
+     *
+     * @return the UUID, empty if there is none
+     * @throws IOException if there is no valid result
+     */
+    public String getUuid() throws IOException {
+        return get("getSystemInfo").optString("id", "");
+    }
+
     private JSONObject get(String path) throws IOException {
         // the WebSocket API offers this as well, but there a result can't be matched with its request
         String response = HttpUtil.executeUrl("GET", baseUrl + "/api/v1/" + path, REST_TIMEOUT_MS);
