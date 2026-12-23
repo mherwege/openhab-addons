@@ -78,5 +78,6 @@ public class VolumioBindingConstants {
     public static final String CONFIG_PROPERTY_HOSTNAME = "hostname";
     public static final String CONFIG_PROPERTY_PORT = "port";
     public static final String CONFIG_PROPERTY_PROTOCOL = "protocol";
+    public static final String CONFIG_PROPERTY_PLAY_ON_SELECT = "playOnSelect";
     public static final String CONFIG_PROPERTY_TIMEOUT = "timeout";
 }

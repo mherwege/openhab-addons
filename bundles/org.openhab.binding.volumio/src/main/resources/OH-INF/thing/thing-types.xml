@@ -74,6 +74,11 @@
 				<default>5000</default>
 				<advanced>true</advanced>
 			</parameter>
+			<parameter name="playOnSelect" type="boolean" required="false">
+				<label>Play on Select</label>
+				<description>Play a track or radio station as soon as it is selected with the channel Browse</description>
+				<default>false</default>
+			</parameter>
 		</config-description>
 
 	</thing-type>

@@ -895,8 +895,14 @@ public class VolumioHandler extends BaseThingHandler {
             if (!entry.isContainer()) {
                 browser.selectTrack(entry);
                 updateBrowseChannels();
-                return;
             }
+        }
+        if (!entry.isContainer()) {
+            if (Boolean.TRUE.equals(
+                    getThing().getConfiguration().get(VolumioBindingConstants.CONFIG_PROPERTY_PLAY_ON_SELECT))) {
+                executeBrowseAction(service, VolumioBindingConstants.BROWSE_ACTION_PLAY);
+            }
+            return;
         }
         // not while holding the lock, this can take long
         JSONObject result = null;

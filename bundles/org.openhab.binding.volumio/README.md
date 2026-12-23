@@ -12,12 +12,13 @@ The Volumio devices are discovered through mDNS in the local network and all dev
 
 ## Thing Configuration
 
-| Parameter name  | Type    | Description                           | Default | Required | Advanced |
-|-----------------|---------|---------------------------------------|---------|----------|----------|
-| hostname        | text    | The hostname of your Volumio device.  | N/A     | yes      | no       |
-| port            | integer | The port of your Volumio device.      | 3000    | no       | no       |
-| protocol        | text    | The protocol of your Volumio device.  | http    | no       | no       |
-| timeout         | integer | Connection timeout in milliseconds.   | 5000    | no       | yes      |
+| Parameter name | Type    | Description                                                                        | Default | Required | Advanced |
+|----------------|---------|------------------------------------------------------------------------------------|---------|----------|----------|
+| hostname       | text    | The hostname of your Volumio device.                                               | N/A     | yes      | no       |
+| port           | integer | The port of your Volumio device.                                                   | 3000    | no       | no       |
+| protocol       | text    | The protocol of your Volumio device.                                               | http    | no       | no       |
+| timeout        | integer | Connection timeout in milliseconds.                                                | 5000    | no       | yes      |
+| playOnSelect   | boolean | Play a track or radio station as soon as it is selected with the channel `browse`. | false   | no       | no       |
 
 ### `sample` Thing Configuration
 
@@ -74,8 +75,8 @@ You can also send the URI of any container directly, `/` is the top level.
 
 The channel `search` replaces the options with the search results, and `..` returns to the container you came from.
 
-Selecting something doesn't play it.
-Use the channel `browse-action` for that, it does nothing if browsing failed or if no search result is selected yet:
+Selecting something doesn't play it, unless you set the Thing parameter `playOnSelect`: then a track or radio station is played immediately.
+Use the channel `browse-action` for anything else, it does nothing if browsing failed or if no search result is selected yet:
 
 - `PLAY`: replace the queue with the selected container and play it, or with all tracks in the list and start at the selected track
 - `ADD`: add it at the end of the queue
