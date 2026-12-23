@@ -105,6 +105,11 @@ Thing volumio:player:VolumioLivingRoom "Volumio" @ "Living Room" [hostname="volu
 }
 ```
 
+With `playOnSelect`, selecting a track or radio station does the same as selecting it and sending `PLAY` to the channel `browse-action`.
+Containers, such as an album or a playlist, are still only opened, so use `browse-action` to play them or to add them to the queue.
+`ADD` and `PLAY_NEXT` are then only useful for containers, because a single track has already replaced the queue when it is selected.
+Leave the parameter off if you want to add single tracks to the queue.
+
 ## Play a URI
 
 The channel `play-uri` plays a stream, or anything in the music library with the URI used by the channel `browse`:
