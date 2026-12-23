@@ -43,6 +43,8 @@ import org.openhab.binding.neeo.internal.NeeoUtil;
 import org.openhab.binding.neeo.internal.action.NeeoBrainActions;
 import org.openhab.binding.neeo.internal.models.NeeoAction;
 import org.openhab.binding.neeo.internal.models.NeeoBrain;
+import org.openhab.core.net.CidrAddress;
+import org.openhab.core.net.NetworkAddressChangeListener;
 import org.openhab.core.net.NetworkAddressService;
 import org.openhab.core.thing.Bridge;
 import org.openhab.core.thing.ChannelUID;
@@ -68,7 +70,7 @@ import jakarta.servlet.ServletException;
  * @author Tim Roberts - Initial contribution
  */
 @NonNullByDefault
-public class NeeoBrainHandler extends BaseBridgeHandler {
+public class NeeoBrainHandler extends BaseBridgeHandler implements NetworkAddressChangeListener {
 
     /** The logger */
     private final Logger logger = LoggerFactory.getLogger(NeeoBrainHandler.class);
@@ -150,12 +152,30 @@ public class NeeoBrainHandler extends BaseBridgeHandler {
     }
 
     /**
-     * Simply cancels any existing initialization tasks and schedules a new task
+     * Cancels any existing initialization tasks and schedules a new task
      *
      * @see org.openhab.core.thing.binding.BaseThingHandler#initialize()
      */
     @Override
     public void initialize() {
+        networkAddressService.addNetworkAddressChangeListener(this);
+        connect();
+    }
+
+    @Override
+    public void onPrimaryAddressChanged(@Nullable String oldPrimaryAddress, @Nullable String newPrimaryAddress) {
+        if (newPrimaryAddress != null && getBrainConfig().isEnableForwardActions()) {
+            logger.debug("Primary address changed to {}, registering the forward actions again", newPrimaryAddress);
+            connect();
+        }
+    }
+
+    @Override
+    public void onChanged(List<CidrAddress> added, List<CidrAddress> removed) {
+        // only the primary address is used
+    }
+
+    private void connect() {
         NeeoUtil.cancel(initializationTask.getAndSet(scheduler.submit(() -> {
             initializeTask();
         })));
@@ -177,6 +197,10 @@ public class NeeoBrainHandler extends BaseBridgeHandler {
             if (config.getCheckStatusInterval() > 0) {
                 retrySeconds = config.getCheckStatusInterval();
             }
+
+            // left from the previous connection
+            NeeoUtil.cancel(checkStatus.getAndSet(null));
+            removeServlet();
 
             final String ipAddress = config.getIpAddress();
             if (ipAddress == null || ipAddress.isEmpty()) {
@@ -410,6 +434,8 @@ public class NeeoBrainHandler extends BaseBridgeHandler {
      */
     @Override
     public void dispose() {
+        networkAddressService.removeNetworkAddressChangeListener(this);
+
         // stop a running initialization, it holds the lock
         NeeoUtil.cancel(initializationTask.getAndSet(null));
 
