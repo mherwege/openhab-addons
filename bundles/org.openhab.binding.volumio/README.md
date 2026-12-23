@@ -51,7 +51,7 @@ The devices support the following channels:
 | play-radiostream | String      | RW         | yes      | Play the given radio stream.                                                                                   |
 | play-playlist    | String      | RW         | yes      | Play a playlist identified by its name.                                                                        |
 | clear-queue      | Switch      | RW         | yes      | Clear the current queue.                                                                                       |
-| play-uri         | String      | RW         | yes      | Play the stream at given uri.                                                                                  |
+| play-uri         | String      | RW         | yes      | Play a stream or anything in the music library, see [Play a URI](#play-a-uri).                                 |
 | play-file        | String      | RW         | yes      | Play a file, located on your Volumio device at the given absolute path, e.g. "mnt/INTERNAL/song.mp3"           |
 | random           | Switch      | RW         | yes      | Activate random mode.                                                                                          |
 | repeat           | Switch      | RW         | yes      | Activate repeat mode.                                                                                          |
@@ -85,6 +85,18 @@ The commands are executed one after the other, so a rule doesn't have to wait fo
 Volumio_Browse.sendCommand("playlists/Dinner")
 Volumio_BrowseAction.sendCommand("PLAY")
 ```
+
+## Play a URI
+
+The channel `play-uri` plays a stream, or anything in the music library with the URI used by the channel `browse`:
+
+- `http://streams.example.com/radio.mp3`: a stream
+- `music-library/USB/Album/01 Track.mp3`: a file or a folder
+- `albums://Artist/Album` and `artists://Artist`: an album or an artist
+- `playlists/Dinner`: a playlist
+- `favourites`: the favourites
+
+Entries of other music services can only be played if they are listed by the channel `browse`, because Volumio needs to know the service.
 
 ## Thing Actions
 

@@ -312,7 +312,7 @@
 	<channel-type id="play-uri" advanced="true">
 		<item-type>String</item-type>
 		<label>Play URI</label>
-		<description>Play the stream at given URI</description>
+		<description>Play a stream, or a track, album, artist or playlist in the music library</description>
 	</channel-type>
 
 	<channel-type id="play-file" advanced="true">

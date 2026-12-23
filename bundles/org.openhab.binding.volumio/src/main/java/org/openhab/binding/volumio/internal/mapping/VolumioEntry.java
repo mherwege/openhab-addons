@@ -14,6 +14,7 @@ package org.openhab.binding.volumio.internal.mapping;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
@@ -41,6 +42,9 @@ public record VolumioEntry(String uri, String title, String artist, String album
 
     private static final String FAVOURITES = "favourites";
     private static final String PLAYLIST_PREFIX = "playlists/";
+
+    /** The schemes of a stream, any other URI is in the music library */
+    private static final Set<String> STREAM_SCHEMES = Set.of("http", "https", "mms", "mmsh", "rtmp", "rtp", "rtsp");
 
     /** The types that can't be browsed, all others are containers */
     private static final Set<String> TRACK_TYPES = Set.of("song", "track", "cuesong", "webradio", "mywebradio");
@@ -98,6 +102,17 @@ public record VolumioEntry(String uri, String title, String artist, String album
         }
         entries.removeIf(entry -> entry.uri().isEmpty());
         return entries;
+    }
+
+    /**
+     * Whether the URI is the address of a stream, and not of an entry in the music library
+     *
+     * @param uri the URI
+     * @return true if it is
+     */
+    public static boolean isStream(String uri) {
+        int length = uri.indexOf("://");
+        return length > 0 && STREAM_SCHEMES.contains(uri.substring(0, length).toLowerCase(Locale.ROOT));
     }
 
     static String getString(JSONObject json, String key) {

@@ -41,6 +41,16 @@ public class VolumioEntryTest {
     }
 
     @Test
+    public void streamsAreRecognized() {
+        assertTrue(VolumioEntry.isStream("http://streams.example.com/radio.mp3"));
+        assertTrue(VolumioEntry.isStream("HTTPS://streams.example.com/radio.mp3"));
+
+        assertFalse(VolumioEntry.isStream("albums://AC%2FDC/Back"));
+        assertFalse(VolumioEntry.isStream("music-library/USB/http://x"));
+        assertFalse(VolumioEntry.isStream("playlists/Dinner"));
+    }
+
+    @Test
     public void listHasTheEntriesWithAUri() {
         final JSONObject result = new JSONObject("""
                 {"navigation": {"lists": [{"name": "Artists", "uri": "artists://"},

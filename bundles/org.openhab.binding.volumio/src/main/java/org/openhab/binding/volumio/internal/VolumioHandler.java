@@ -177,9 +177,8 @@ public class VolumioHandler extends BaseThingHandler {
                     break;
 
                 case VolumioBindingConstants.CHANNEL_PLAY_URI:
-                    if (command instanceof StringType) {
-                        final String uri = command.toFullString();
-                        volumioLocal.replacePlay(uri, "URI", VolumioServiceTypes.WEBRADIO);
+                    if (command instanceof StringType && !command.toString().isBlank()) {
+                        playUri(volumioLocal, command.toString());
                     }
 
                     break;
@@ -859,6 +858,24 @@ public class VolumioHandler extends BaseThingHandler {
             }
         } catch (IOException e) {
             logger.warn("Could not get the tracks of {}: {}", entry.uri(), e.getMessage());
+        }
+    }
+
+    /**
+     * Plays a stream or anything in the music library. The library also needs the service, but that is only known for
+     * the entries received. Volumio uses its default service for the others.
+     */
+    private void playUri(VolumioService service, String uri) {
+        VolumioEntry entry;
+        synchronized (lock) {
+            entry = browser.getKnown(uri);
+        }
+        if (entry != null) {
+            play(service, entry);
+        } else if (VolumioEntry.isStream(uri)) {
+            service.replacePlay(uri, "URI", VolumioServiceTypes.WEBRADIO);
+        } else {
+            play(service, VolumioEntry.from(uri));
         }
     }
 

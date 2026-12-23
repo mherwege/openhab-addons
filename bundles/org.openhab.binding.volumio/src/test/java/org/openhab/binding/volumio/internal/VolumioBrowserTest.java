@@ -15,6 +15,7 @@ package org.openhab.binding.volumio.internal;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
+import java.util.Objects;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.json.JSONObject;
@@ -132,6 +133,15 @@ public class VolumioBrowserTest {
         assertEquals("Dinner", browser.getSelected().title());
         assertEquals(List.of(".."), options());
         assertEquals("playlists", browser.find("..").uri());
+    }
+
+    @Test
+    public void onlyReceivedEntriesAreKnown() {
+        openAlbums();
+
+        assertEquals("mpd", Objects.requireNonNull(browser.getKnown("mnt/x.flac")).service());
+        assertEquals("Artists", Objects.requireNonNull(browser.getKnown("artists://")).title());
+        assertNull(browser.getKnown("playlists/Dinner"));
     }
 
     @Test

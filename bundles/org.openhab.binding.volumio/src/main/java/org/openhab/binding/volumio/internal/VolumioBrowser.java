@@ -97,22 +97,33 @@ public class VolumioBrowser {
         if (UP.equals(target)) {
             return getParent();
         }
-        VolumioEntry entry = entries.get(target);
+        VolumioEntry entry = getKnown(target);
+        return entry != null ? entry : VolumioEntry.from(target);
+    }
+
+    /**
+     * Gets an entry that is listed, or that was opened to get there
+     *
+     * @param uri the URI
+     * @return the entry as received from Volumio, null if unknown
+     */
+    public @Nullable VolumioEntry getKnown(String uri) {
+        VolumioEntry entry = entries.get(uri);
         if (entry != null) {
             return entry;
         }
-        if (target.equals(VolumioEntry.ROOT.uri())) {
+        if (uri.equals(VolumioEntry.ROOT.uri())) {
             return VolumioEntry.ROOT;
         }
-        if (target.equals(container.uri())) {
+        if (uri.equals(container.uri())) {
             return container;
         }
         for (VolumioEntry parent : parents) {
-            if (target.equals(parent.uri())) {
+            if (uri.equals(parent.uri())) {
                 return parent;
             }
         }
-        return VolumioEntry.from(target);
+        return null;
     }
 
     private VolumioEntry getParent() {
