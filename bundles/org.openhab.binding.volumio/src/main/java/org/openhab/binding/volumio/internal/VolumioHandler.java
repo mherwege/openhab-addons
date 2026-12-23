@@ -15,9 +15,11 @@ package org.openhab.binding.volumio.internal;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -54,6 +56,7 @@ import org.openhab.core.thing.binding.ThingHandlerService;
 import org.openhab.core.types.Command;
 import org.openhab.core.types.RefreshType;
 import org.openhab.core.types.State;
+import org.openhab.core.types.StateOption;
 import org.openhab.core.types.UnDefType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -108,6 +111,15 @@ public class VolumioHandler extends BaseThingHandler {
     private long albumArtLookup;
 
     private final VolumioDynamicStateDescriptionProvider stateDescriptionProvider;
+
+    /** How often to get the playlists and radio stations, Volumio doesn't report changes */
+    private static final int OPTIONS_REFRESH_MINUTES = 10;
+
+    /** Gets the playlists and radio stations, null when not connected */
+    private @Nullable ScheduledFuture<?> optionsJob;
+
+    /** The radio stations to select from by their URI */
+    private Map<String, VolumioEntry> radioStations = Map.of();
 
     /** The position in the music library */
     private VolumioBrowser browser = new VolumioBrowser();
@@ -171,7 +183,15 @@ public class VolumioHandler extends BaseThingHandler {
                 case VolumioBindingConstants.CHANNEL_PLAY_RADIO_STREAM:
                     if (command instanceof StringType) {
                         final String uri = command.toFullString();
-                        volumioLocal.replacePlay(uri, "Radio", VolumioServiceTypes.WEBRADIO);
+                        final VolumioEntry station;
+                        synchronized (lock) {
+                            station = radioStations.get(uri);
+                        }
+                        if (station != null) {
+                            play(volumioLocal, station);
+                        } else {
+                            volumioLocal.replacePlay(uri, "Radio", VolumioServiceTypes.WEBRADIO);
+                        }
                     }
 
                     break;
@@ -285,6 +305,7 @@ public class VolumioHandler extends BaseThingHandler {
         VolumioService volumioLocal = getConnectedService();
         if (volumioLocal != null) {
             volumioLocal.saveQueueToPlaylist(playlistName);
+            updateOptionsLater(volumioLocal);
         }
     }
 
@@ -297,6 +318,7 @@ public class VolumioHandler extends BaseThingHandler {
         VolumioService volumioLocal = getConnectedService();
         if (volumioLocal != null) {
             volumioLocal.deletePlaylist(playlistName);
+            updateOptionsLater(volumioLocal);
         }
     }
 
@@ -374,6 +396,7 @@ public class VolumioHandler extends BaseThingHandler {
         VolumioService volumioLocal = getConnectedService();
         if (volumioLocal != null) {
             volumioLocal.createPlaylist(name);
+            updateOptionsLater(volumioLocal);
         }
     }
 
@@ -642,6 +665,7 @@ public class VolumioHandler extends BaseThingHandler {
             volumioLocal = volumio;
             volumio = null;
             updatePositionJob(false);
+            updateOptionsJob(null);
             resetAlbumArt();
             browseJobs.clear();
         }
@@ -659,6 +683,7 @@ public class VolumioHandler extends BaseThingHandler {
             if (isLinked(VolumioBindingConstants.CHANNEL_BROWSE)) {
                 refreshBrowser(service);
             }
+            updateOptionsJob(service);
         }
         service.getState();
     }
@@ -667,6 +692,7 @@ public class VolumioHandler extends BaseThingHandler {
         synchronized (lock) {
             if (service.equals(volumio)) {
                 updatePositionJob(false);
+                updateOptionsJob(null);
                 updateStatus(ThingStatusDetail.COMMUNICATION_ERROR);
             }
         }
@@ -755,6 +781,79 @@ public class VolumioHandler extends BaseThingHandler {
                 }
                 browse(service, VolumioEntry.ROOT.uri());
             });
+        }
+    }
+
+    /**
+     * Starts or stops getting the playlists and radio stations. Only call this while holding the lock.
+     *
+     * @param service the connection, null to stop
+     */
+    private void updateOptionsJob(@Nullable VolumioService service) {
+        ScheduledFuture<?> job = optionsJob;
+        if (job != null) {
+            job.cancel(false);
+        }
+        optionsJob = service == null ? null
+                : scheduler.scheduleWithFixedDelay(() -> addBrowseJob(() -> updateOptions(service)), 0,
+                        OPTIONS_REFRESH_MINUTES, TimeUnit.MINUTES);
+    }
+
+    /**
+     * Updates the options after a change to the playlists, when Volumio had the time to make that change
+     */
+    private void updateOptionsLater(VolumioService service) {
+        scheduler.schedule(() -> addBrowseJob(() -> updateOptions(service)), 2, TimeUnit.SECONDS);
+    }
+
+    private void updateOptions(VolumioService service) {
+        if (!service.equals(volumio)) {
+            return;
+        }
+        if (isLinked(VolumioBindingConstants.CHANNEL_PLAY_PLAYLIST)) {
+            List<VolumioEntry> playlists = getEntries(service, "playlists");
+            if (playlists != null) {
+                List<StateOption> options = new ArrayList<>();
+                options.add(new StateOption("favourites", "Favourites"));
+                playlists.stream().filter(VolumioEntry::isPlaylist)
+                        .forEach(entry -> options.add(new StateOption(entry.getPlaylistName(), entry.title())));
+                setOptions(service, VolumioBindingConstants.CHANNEL_PLAY_PLAYLIST, options);
+            }
+        }
+        if (isLinked(VolumioBindingConstants.CHANNEL_PLAY_RADIO_STREAM)) {
+            Map<String, VolumioEntry> stations = new LinkedHashMap<>();
+            for (String uri : List.of("radio/favourites", "radio/myWebRadio")) {
+                List<VolumioEntry> entries = getEntries(service, uri);
+                if (entries == null) {
+                    return;
+                }
+                entries.stream().filter(entry -> !entry.isContainer())
+                        .forEach(entry -> stations.putIfAbsent(entry.uri(), entry));
+            }
+            synchronized (lock) {
+                if (service.equals(volumio)) {
+                    radioStations = stations;
+                }
+            }
+            setOptions(service, VolumioBindingConstants.CHANNEL_PLAY_RADIO_STREAM, stations.values().stream()
+                    .map(entry -> new StateOption(entry.uri(), entry.title())).toList());
+        }
+    }
+
+    private @Nullable List<VolumioEntry> getEntries(VolumioService service, String uri) {
+        try {
+            return VolumioEntry.listFrom(service.browse(uri));
+        } catch (IOException e) {
+            logger.debug("Could not get the options from {}: {}", uri, e.getMessage());
+            return null;
+        }
+    }
+
+    private void setOptions(VolumioService service, String channelId, List<StateOption> options) {
+        synchronized (lock) {
+            if (service.equals(volumio)) {
+                stateDescriptionProvider.setStateOptions(new ChannelUID(getThing().getUID(), channelId), options);
+            }
         }
     }
 
@@ -869,6 +968,9 @@ public class VolumioHandler extends BaseThingHandler {
         VolumioEntry entry;
         synchronized (lock) {
             entry = browser.getKnown(uri);
+            if (entry == null) {
+                entry = radioStations.get(uri);
+            }
         }
         if (entry != null) {
             play(service, entry);
@@ -945,6 +1047,14 @@ public class VolumioHandler extends BaseThingHandler {
                 channelStates.remove(channelId);
                 if (service != null && service.isConnected()) {
                     refreshBrowser(service);
+                }
+                return;
+            }
+            if (VolumioBindingConstants.CHANNEL_PLAY_PLAYLIST.equals(channelId)
+                    || VolumioBindingConstants.CHANNEL_PLAY_RADIO_STREAM.equals(channelId)) {
+                VolumioService service = volumio;
+                if (service != null && service.isConnected()) {
+                    addBrowseJob(() -> updateOptions(service));
                 }
                 return;
             }

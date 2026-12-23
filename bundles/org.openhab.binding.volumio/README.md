@@ -48,8 +48,8 @@ The devices support the following channels:
 | track-duration   | Number:Time | R          | no       | Duration of the current track, undefined for a radio station.                                                  |
 | track-position   | Number:Time | RW         | no       | Position in the current track. Send a time to go to that position.                                             |
 | track-progress   | Dimmer      | RW         | no       | Position as a percentage of the current track. Send a percentage to go to that position.                       |
-| play-radiostream | String      | RW         | yes      | Play the given radio stream.                                                                                   |
-| play-playlist    | String      | RW         | yes      | Play a playlist identified by its name.                                                                        |
+| play-radiostream | String      | RW         | yes      | Play the given radio stream. The options are the favourite stations and your own stations.                     |
+| play-playlist    | String      | RW         | yes      | Play a playlist identified by its name. The options are the favourites and the playlists.                      |
 | clear-queue      | Switch      | RW         | yes      | Clear the current queue.                                                                                       |
 | play-uri         | String      | RW         | yes      | Play a stream or anything in the music library, see [Play a URI](#play-a-uri).                                 |
 | play-file        | String      | RW         | yes      | Play a file, located on your Volumio device at the given absolute path, e.g. "mnt/INTERNAL/song.mp3"           |
@@ -61,6 +61,8 @@ The devices support the following channels:
 | search           | String      | W          | no       | Text to search in all music services.                                                                          |
 | system-command   | String      | RW         | yes      | Sends a system command to shutdown or reboot the Volumio device. Use "shutdown" or "reboot" as string command. |
 | stop-command     | String      | RW         | yes      | Sends a Stop command to stop the player. Use "stop" as string command. Prefer `stop`.                          |
+
+The options of `play-playlist` and `play-radiostream` are updated every 10 minutes while the channel is linked.
 
 ## Browse and Search
 

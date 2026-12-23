@@ -282,13 +282,13 @@
 	<channel-type id="play-radiostream" advanced="true">
 		<item-type>String</item-type>
 		<label>Play Radio Stream</label>
-		<description>Play the given radio stream</description>
+		<description>Play the given radio stream. The options are the favourite stations and your own stations.</description>
 	</channel-type>
 
 	<channel-type id="play-playlist" advanced="true">
 		<item-type>String</item-type>
 		<label>Play Playlist</label>
-		<description>Play a playlist identified by its name</description>
+		<description>Play a playlist identified by its name. The options are the favourites and the playlists.</description>
 	</channel-type>
 
 	<channel-type id="clear-queue" advanced="true">

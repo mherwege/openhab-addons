@@ -23,7 +23,7 @@ import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Reference;
 
 /**
- * Provides the entries of the music library as options of the browse channel.
+ * Provides the entries of the music library, the playlists and the radio stations as options of the channels.
  *
  * @author Mark Herwege - Initial contribution
  */
