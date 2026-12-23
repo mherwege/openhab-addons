@@ -14,7 +14,6 @@ package org.openhab.io.neeo.internal.servletservices;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -132,16 +131,15 @@ public class NeeoBrainSearchService extends DefaultServletService {
             final String search = NeeoUtil.decodeURIComponent(queryString.substring(idx + 1));
 
             final List<JsonObject> ja = new ArrayList<>();
-            search(search).stream().sorted(Comparator.comparing(TokenScoreResult<NeeoDevice>::getScore).reversed())
-                    .forEach(item -> {
-                        final JsonObject jo = (JsonObject) gson.toJsonTree(item);
+            for (TokenScoreResult<NeeoDevice> item : search(search)) {
+                final JsonObject jo = (JsonObject) gson.toJsonTree(item);
 
-                        // transfer id from tokenscoreresult to neeodevice (as per NEEO API)
-                        final int id = jo.getAsJsonPrimitive("id").getAsInt();
-                        jo.remove("id");
-                        jo.getAsJsonObject("item").addProperty("id", id);
-                        ja.add(jo);
-                    });
+                // transfer id from tokenscoreresult to neeodevice (as per NEEO API)
+                final int id = jo.getAsJsonPrimitive("id").getAsInt();
+                jo.remove("id");
+                jo.getAsJsonObject("item").addProperty("id", id);
+                ja.add(jo);
+            }
 
             final String itemStr = gson.toJson(ja);
             logger.debug("Search '{}', response: {}", search, itemStr);

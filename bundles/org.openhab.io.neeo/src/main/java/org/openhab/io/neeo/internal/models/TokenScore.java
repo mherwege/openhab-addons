@@ -58,16 +58,19 @@ public class TokenScore implements Comparable<TokenScore> {
         return item;
     }
 
+    /**
+     * Sorts the best match first, the lowest score is the best one
+     */
     @Override
     public int compareTo(@Nullable TokenScore o) {
         if (o == null) {
             return 1;
         }
 
-        int i = Double.compare(o.score, score);
+        int i = Double.compare(score, o.score);
 
         if (i == 0) {
-            i = o.item.toString().compareTo(item.toString());
+            i = item.getName().compareTo(o.item.getName());
         }
         return i;
     }
