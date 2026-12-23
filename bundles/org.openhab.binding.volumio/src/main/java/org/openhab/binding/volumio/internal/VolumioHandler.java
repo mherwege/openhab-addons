@@ -849,12 +849,33 @@ public class VolumioHandler extends BaseThingHandler {
                 return;
             }
         }
-        switch (action) {
-            case VolumioBindingConstants.BROWSE_ACTION_PLAY -> service.replaceAndPlay(entry);
-            case VolumioBindingConstants.BROWSE_ACTION_ADD -> service.addToQueue(entry);
-            case VolumioBindingConstants.BROWSE_ACTION_PLAY_NEXT -> service.playNext(entry);
-            default -> logger.warn("Unknown browse action {}", action);
+        try {
+            switch (action) {
+                case VolumioBindingConstants.BROWSE_ACTION_PLAY -> play(service, entry);
+                case VolumioBindingConstants.BROWSE_ACTION_ADD -> service.addToQueue(getQueueEntries(service, entry));
+                case VolumioBindingConstants.BROWSE_ACTION_PLAY_NEXT ->
+                    service.playNext(getQueueEntries(service, entry));
+                default -> logger.warn("Unknown browse action {}", action);
+            }
+        } catch (IOException e) {
+            logger.warn("Could not get the tracks of {}: {}", entry.uri(), e.getMessage());
         }
+    }
+
+    private void play(VolumioService service, VolumioEntry entry) {
+        if (entry.isPlaylist()) {
+            service.playPlaylist(entry.getPlaylistName());
+        } else {
+            service.replaceAndPlay(entry);
+        }
+    }
+
+    /**
+     * Gets what to add to the queue for an entry. Volumio finds the tracks of an album or artist itself, but not those
+     * of a playlist. This can wait for the result.
+     */
+    private List<VolumioEntry> getQueueEntries(VolumioService service, VolumioEntry entry) throws IOException {
+        return entry.isPlaylist() ? VolumioEntry.listFrom(service.browse(entry.uri())) : List.of(entry);
     }
 
     /**

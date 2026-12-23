@@ -21,7 +21,6 @@ import java.util.Map;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
-import org.json.JSONArray;
 import org.json.JSONObject;
 import org.openhab.binding.volumio.internal.mapping.VolumioEntry;
 import org.openhab.core.types.StateOption;
@@ -176,38 +175,13 @@ public class VolumioBrowser {
         isFailed = false;
         previousUri = "";
         entries = new LinkedHashMap<>();
-        JSONObject navigation = result.optJSONObject("navigation");
-        if (navigation == null) {
-            return;
+        for (VolumioEntry entry : VolumioEntry.listFrom(result)) {
+            entries.putIfAbsent(entry.uri(), entry);
         }
-        JSONObject previous = navigation.optJSONObject("prev");
+        JSONObject navigation = result.optJSONObject("navigation");
+        JSONObject previous = navigation == null ? null : navigation.optJSONObject("prev");
         if (previous != null) {
             previousUri = previous.optString("uri", "");
-        }
-        JSONArray lists = navigation.optJSONArray("lists");
-        for (int i = 0; lists != null && i < lists.length(); i++) {
-            JSONObject list = lists.optJSONObject(i);
-            if (list == null) {
-                continue;
-            }
-            JSONArray items = list.optJSONArray("items");
-            if (items == null) {
-                // the top level is a list of containers
-                addEntry(list);
-            }
-            for (int j = 0; items != null && j < items.length(); j++) {
-                JSONObject item = items.optJSONObject(j);
-                if (item != null) {
-                    addEntry(item);
-                }
-            }
-        }
-    }
-
-    private void addEntry(JSONObject json) {
-        VolumioEntry entry = VolumioEntry.from(json);
-        if (!entry.uri().isEmpty()) {
-            entries.putIfAbsent(entry.uri(), entry);
         }
     }
 

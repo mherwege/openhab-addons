@@ -12,9 +12,12 @@
  */
 package org.openhab.binding.volumio.internal.mapping;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
@@ -35,6 +38,9 @@ public record VolumioEntry(String uri, String title, String artist, String album
 
     /** The top level of the library */
     public static final VolumioEntry ROOT = new VolumioEntry("/", "/", "", "", "", "", "");
+
+    private static final String FAVOURITES = "favourites";
+    private static final String PLAYLIST_PREFIX = "playlists/";
 
     /** The types that can't be browsed, all others are containers */
     private static final Set<String> TRACK_TYPES = Set.of("song", "track", "cuesong", "webradio", "mywebradio");
@@ -63,6 +69,37 @@ public record VolumioEntry(String uri, String title, String artist, String album
         return new VolumioEntry(uri, uri.substring(uri.lastIndexOf('/') + 1), "", "", "", "", "");
     }
 
+    /**
+     * Creates the entries from the result of browsing or searching
+     *
+     * @param result the result of Volumio
+     * @return the entries that can be selected
+     */
+    public static List<VolumioEntry> listFrom(JSONObject result) {
+        List<VolumioEntry> entries = new ArrayList<>();
+        JSONObject navigation = result.optJSONObject("navigation");
+        JSONArray lists = navigation == null ? null : navigation.optJSONArray("lists");
+        for (int i = 0; lists != null && i < lists.length(); i++) {
+            JSONObject list = lists.optJSONObject(i);
+            if (list == null) {
+                continue;
+            }
+            JSONArray items = list.optJSONArray("items");
+            if (items == null) {
+                // the top level is a list of containers
+                entries.add(from(list));
+            }
+            for (int j = 0; items != null && j < items.length(); j++) {
+                JSONObject item = items.optJSONObject(j);
+                if (item != null) {
+                    entries.add(from(item));
+                }
+            }
+        }
+        entries.removeIf(entry -> entry.uri().isEmpty());
+        return entries;
+    }
+
     static String getString(JSONObject json, String key) {
         // optString returns the text "null" for a null value
         return json.isNull(key) ? "" : json.optString(key, "");
@@ -70,6 +107,24 @@ public record VolumioEntry(String uri, String title, String artist, String album
 
     public boolean isContainer() {
         return !TRACK_TYPES.contains(type);
+    }
+
+    /**
+     * Whether this is a playlist or the favourites. Volumio can't add these to the queue by their URI.
+     *
+     * @return true if it is
+     */
+    public boolean isPlaylist() {
+        return FAVOURITES.equals(uri) || uri.startsWith(PLAYLIST_PREFIX);
+    }
+
+    /**
+     * The name to play a playlist with, this is not the title for the favourites
+     *
+     * @return the name
+     */
+    public String getPlaylistName() {
+        return uri.startsWith(PLAYLIST_PREFIX) ? uri.substring(PLAYLIST_PREFIX.length()) : uri;
     }
 
     /**

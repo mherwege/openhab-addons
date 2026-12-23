@@ -19,9 +19,11 @@ import java.net.URISyntaxException;
 import java.net.URLEncoder;
 import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
+import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.openhab.binding.volumio.internal.mapping.VolumioCommands;
@@ -383,12 +385,18 @@ public class VolumioService {
         socket.emit(VolumioCommands.REPLACE_AND_PLAY, entry.toJson());
     }
 
-    public void addToQueue(VolumioEntry entry) {
-        socket.emit(VolumioCommands.ADD_TO_QUEUE, entry.toJson());
+    public void addToQueue(List<VolumioEntry> entries) {
+        socket.emit(VolumioCommands.ADD_TO_QUEUE, toJson(entries));
     }
 
-    public void playNext(VolumioEntry entry) {
-        socket.emit(VolumioCommands.PLAY_NEXT, entry.toJson());
+    public void playNext(List<VolumioEntry> entries) {
+        socket.emit(VolumioCommands.PLAY_NEXT, toJson(entries));
+    }
+
+    private static JSONArray toJson(List<VolumioEntry> entries) {
+        JSONArray json = new JSONArray();
+        entries.forEach(entry -> json.put(entry.toJson()));
+        return json;
     }
 
     public boolean isConnected() {
