@@ -6,14 +6,12 @@
 	<config-description uri="io:neeo">
 		<parameter name="exposeAllEquipment" type="boolean" required="false">
 			<label>Expose All Equipment</label>
-			<description>Expose all equipment in the semantic model. Can't be combined with exposing all things: if both
-				are enabled, only the equipment is exposed and a warning is logged.</description>
+			<description>Expose all equipment. If enabled, Expose All Things is ignored with a warning.</description>
 			<default>false</default>
 		</parameter>
 		<parameter name="exposeAll" type="boolean" required="false">
 			<label>Expose All Things</label>
-			<description>Expose all things. Can't be combined with exposing all equipment: if both are enabled, only the
-				equipment is exposed and a warning is logged.</description>
+			<description>Expose all things. Ignored with a warning if Expose All Equipment is enabled.</description>
 			<default>false</default>
 		</parameter>
 		<parameter name="exposeNeeoBinding" type="boolean" required="false">
