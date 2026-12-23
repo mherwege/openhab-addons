@@ -396,21 +396,14 @@ function neeoController($scope, $http, $timeout, $window, orderBy, $uibModal, _)
     }
 
 
+    var isSamePart = function(channel, other) {
+        return channel.kind === other.kind && channel.itemName === other.itemName && channel.subType === other.subType;
+    }
+
     ctrl.addChannel = function(device, channel) {
-        var itemMap = new Map();
-        
-        for(var x = device.channels.length - 1; x>=0;x--) {
-            var itemName = device.channels[x].itemName;
-            var channelNbr = device.channels[x].channelNbr;
-            if (itemMap.has(itemName)) {
-                channelNbr = Math.max(itemMap.get(itemName), channelNbr);
-            } 
-            
-            itemMap.set(itemName, channelNbr);
-            
-        }
-        
-        var maxNbr = itemMap.has(channel.itemName) ? itemMap.get(channel.itemName) : 0;
+        // the parts of a color item (hue, saturation and brightness) are numbered separately
+        var numbers = device.channels.filter((el)=>isSamePart(el, channel)).map((el)=>el.channelNbr);
+        var maxNbr = Math.max(0, ...numbers);
         
         var newChannel = jQuery.extend(true, {}, channel);
         
@@ -448,11 +441,11 @@ function neeoController($scope, $http, $timeout, $window, orderBy, $uibModal, _)
             }
             
             // If we had multiple channels and we deleted channel nbr 1,
-            // make the earliest channel of the same item label number 1
+            // make the earliest channel of the same item (part) number 1
             if (ctrl.isVirtualDevice(device) && channel.channelNbr === 1) {
                 var max = device.channels.length;
                 for(var x = 0; x < max; x++) {
-                    if (device.channels[x].itemLabel === channel.itemLabel) {
+                    if (isSamePart(device.channels[x], channel)) {
                         device.channels[x].channelNbr = 1;
                         break;
                     }
@@ -963,15 +956,12 @@ angular.module('ui.bootstrap').controller('AddItemsInstanceCtrl', function ($sco
                 $ctrl.newItems = [];
             }
             
-            for(var c = 0; c < $ctrl.selectedDevice.channels.length - 1 ; c++) {
-                var chnl = $ctrl.selectedDevice.channels[c];
-                if (chnl.kind === "item") {
-                    var itemName = chnl.itemName;
-                    if (itemName != undefined) {
-                        $ctrl.newItems.push(itemName);
-                    }
+            // an item can have several channels
+            $ctrl.selectedDevice.channels.filter((chnl)=>chnl.kind === "item" && chnl.channelNbr === 1).forEach(function(chnl) {
+                if (!$ctrl.newItems.includes(chnl.itemName)) {
+                    $ctrl.newItems.push(chnl.itemName);
                 }
-            }
+            });
         }
     }
     
