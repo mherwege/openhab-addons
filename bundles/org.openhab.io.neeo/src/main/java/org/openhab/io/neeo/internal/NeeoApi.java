@@ -412,7 +412,7 @@ public class NeeoApi implements AutoCloseable {
                 soc.connect(new InetSocketAddress(brainIpAddress, NeeoConstants.DEFAULT_BRAIN_PORT),
                         NeeoConstants.CONNECTION_TIMEOUT);
             }
-            logger.debug("Checking connectivity to {}:{} - successful", brainIpAddress,
+            logger.trace("Checking connectivity to {}:{} - successful", brainIpAddress,
                     NeeoConstants.DEFAULT_BRAIN_PORT);
         } catch (IOException ex) {
             logger.debug("Checking connectivity to {}:{} - unsuccessful - going offline: {}", brainIpAddress,
