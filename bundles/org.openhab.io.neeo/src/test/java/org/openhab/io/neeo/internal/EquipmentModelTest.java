@@ -18,6 +18,7 @@ import static org.mockito.Mockito.*;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
@@ -155,6 +156,29 @@ public class EquipmentModelTest {
         assertEquals("TV", exposed.get(0).getType().toString());
         assertEquals(List.of(NeeoCapabilityType.SWITCH, NeeoCapabilityType.SLIDER),
                 exposed.get(0).getChannels().stream().map(NeeoDeviceChannel::getType).toList());
+    }
+
+    @Test
+    public void changesOfEquipmentExposedByDefaultAreSent() {
+        final NeeoDeviceKeys keys = mock(NeeoDeviceKeys.class);
+        when(keys.getBoundUids()).thenReturn(Set.of(UID));
+
+        // on the brain, but not exposed anymore
+        final NeeoDeviceDefinitions excluded = definitions();
+        assertFalse(excluded.isBound(keys, "TV_Power"));
+        assertTrue(excluded.getBound(keys).isEmpty());
+
+        // exposed without a stored definition
+        when(context.isExposeAllEquipment()).thenReturn(true);
+        final NeeoDeviceDefinitions exposed = definitions();
+        assertTrue(exposed.isBound(keys, "TV_Power"));
+        assertFalse(exposed.isBound(keys, "TV_NotInModel"));
+        assertEquals(1, exposed.getBound(keys, "TV_Power").size());
+        assertEquals(2, exposed.getBound(keys).size());
+
+        // not on the brain
+        when(keys.getBoundUids()).thenReturn(Set.of());
+        assertFalse(exposed.isBound(keys, "TV_Power"));
     }
 
     @Test

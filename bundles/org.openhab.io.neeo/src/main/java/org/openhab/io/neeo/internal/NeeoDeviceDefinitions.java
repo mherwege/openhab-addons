@@ -234,16 +234,10 @@ public class NeeoDeviceDefinitions {
         NeeoUtil.requireNotEmpty(itemName, "itemName must not be empty");
 
         logger.trace("isBound: {} --- {}", itemName, keys);
-        for (NeeoDevice device : uidToDevice.values()) {
-            final NeeoThingUID uid = new NeeoThingUID(device.getUid());
-            final boolean isBound = keys.isBound(uid);
-
-            logger.trace("isBound(device): {} --- {} --- {} --- {}", uid, itemName, isBound, keys);
-            if (isBound) {
-                if (device.isExposed(itemName)) {
-                    logger.trace("isBound(YES!): {} --- {} --- {} --- {}", uid, itemName, isBound, keys);
-                    return true;
-                }
+        for (NeeoDevice device : getBoundDevices(keys)) {
+            if (device.isExposed(itemName)) {
+                logger.trace("isBound(YES!): {} --- {} --- {}", device.getUid(), itemName, keys);
+                return true;
             }
         }
 
@@ -272,16 +266,28 @@ public class NeeoDeviceDefinitions {
      */
     public List<Map.Entry<NeeoDevice, NeeoDeviceChannel>> getBound(NeeoDeviceKeys keys, @Nullable String itemName) {
         final List<Map.Entry<NeeoDevice, NeeoDeviceChannel>> channels = new ArrayList<>();
-        for (NeeoDevice device : uidToDevice.values()) {
-            if (keys.isBound(device.getUid())) {
-                for (NeeoDeviceChannel channel : device.getExposedChannels()) {
-                    if (itemName == null || itemName.equalsIgnoreCase(channel.getItemName())) {
-                        channels.add(new AbstractMap.SimpleImmutableEntry<>(device, channel));
-                    }
+        for (NeeoDevice device : getBoundDevices(keys)) {
+            for (NeeoDeviceChannel channel : device.getExposedChannels()) {
+                if (itemName == null || itemName.equalsIgnoreCase(channel.getItemName())) {
+                    channels.add(new AbstractMap.SimpleImmutableEntry<>(device, channel));
                 }
             }
         }
         return channels;
+    }
+
+    /**
+     * Gets the devices on the brain, also those without a stored definition as they can be exposed by default
+     */
+    private List<NeeoDevice> getBoundDevices(NeeoDeviceKeys keys) {
+        final List<NeeoDevice> devices = new ArrayList<>();
+        for (NeeoThingUID uid : keys.getBoundUids()) {
+            final NeeoDevice device = getDevice(uid);
+            if (device != null) {
+                devices.add(device);
+            }
+        }
+        return devices;
     }
 
     /**

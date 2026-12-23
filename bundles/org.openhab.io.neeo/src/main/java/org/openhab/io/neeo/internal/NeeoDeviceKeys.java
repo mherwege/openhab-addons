@@ -142,13 +142,12 @@ public class NeeoDeviceKeys {
     }
 
     /**
-     * Returns true if the given uid has been bound on the NEEO Brain (ie has a key)
+     * Gets the uids that have been bound on the NEEO Brain (ie have a key)
      *
-     * @param uid the non-null uid
-     * @return true if bound, false otherwise
+     * @return a non-null, possibly empty set of uids
      */
-    boolean isBound(NeeoThingUID uid) {
-        return uidToKey.containsKey(uid);
+    Set<NeeoThingUID> getBoundUids() {
+        return Collections.unmodifiableSet(uidToKey.keySet());
     }
 
     @Override
