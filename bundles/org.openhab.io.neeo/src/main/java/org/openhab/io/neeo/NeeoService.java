@@ -153,6 +153,8 @@ public class NeeoService implements EventSubscriber, NetworkAddressChangeListene
 
         // Start discovery and re-discover those that we already found
         discovery.startDiscovery();
+
+        networkAddressService.addNetworkAddressChangeListener(this);
     }
 
     /**
@@ -186,6 +188,7 @@ public class NeeoService implements EventSubscriber, NetworkAddressChangeListene
     public void deactivate(ComponentContext componentContext) {
         logger.debug("Neeo Service deactivated");
 
+        context.getNetworkAddressService().removeNetworkAddressChangeListener(this);
         discovery.removeListener(discoveryListener);
         discovery.close();
 
