@@ -136,6 +136,27 @@ public class VolumioBrowserTest {
     }
 
     @Test
+    public void trackIsPlayedWithTheOtherTracksInTheList() {
+        open("/", SOURCES);
+        open("albums://b", """
+                {"navigation": {"lists": [{"items": [{"title": "1", "uri": "a", "type": "song"},
+                  {"title": "Radio", "uri": "r", "type": "webradio"}, {"title": "Folder", "uri": "f", "type": "folder"},
+                  {"title": "2", "uri": "b", "type": "song"}]}]}}
+                """);
+        assertEquals(List.of(), browser.getTracks());
+
+        browser.selectTrack(browser.find("b"));
+        assertEquals(List.of("a", "b"), browser.getTracks().stream().map(VolumioEntry::uri).toList());
+
+        browser.selectTrack(browser.find("r"));
+        assertEquals(List.of(), browser.getTracks());
+
+        browser.showSearchResult(new JSONObject(ALBUMS));
+        browser.selectTrack(browser.find("mnt/x.flac"));
+        assertEquals(List.of(), browser.getTracks());
+    }
+
+    @Test
     public void onlyReceivedEntriesAreKnown() {
         openAlbums();
 

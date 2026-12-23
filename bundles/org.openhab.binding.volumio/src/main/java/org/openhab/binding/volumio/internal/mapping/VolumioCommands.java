@@ -73,6 +73,7 @@ public class VolumioCommands {
      */
     public static final String REPLACE_AND_PLAY = "replaceAndPlay";
 
+    public static final String PLAY_ITEMS_LIST = "playItemsList";
     public static final String ADD_PLAY = "addPlay";
 
     public static final String CLEAR_QUEUE = "clearQueue";

@@ -80,6 +80,23 @@ public class VolumioBrowser {
     }
 
     /**
+     * The tracks to play with the selected track, as Volumio does itself: all tracks in the list. A radio station
+     * never ends and a search result is not something to play as a whole, so these are played alone.
+     *
+     * @return the tracks in the order of the list, empty if the selected entry should be played alone
+     */
+    public List<VolumioEntry> getTracks() {
+        if (isSearchResult || !isTrack(selected) || !entries.containsKey(selected.uri())) {
+            return List.of();
+        }
+        return entries.values().stream().filter(VolumioBrowser::isTrack).toList();
+    }
+
+    private static boolean isTrack(VolumioEntry entry) {
+        return !entry.isContainer() && !entry.isRadioStation();
+    }
+
+    /**
      * Remembers that the last attempt to browse or search failed, so a command that follows does not play the entry
      * that was selected before.
      */

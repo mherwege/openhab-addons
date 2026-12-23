@@ -77,9 +77,11 @@ The channel `search` replaces the options with the search results, and `..` retu
 Selecting something doesn't play it.
 Use the channel `browse-action` for that, it does nothing if browsing failed or if no search result is selected yet:
 
-- `PLAY`: replace the queue with the selected container or track and play it
+- `PLAY`: replace the queue with the selected container and play it, or with all tracks in the list and start at the selected track
 - `ADD`: add it at the end of the queue
 - `PLAY_NEXT`: add it after the current track
+
+A radio station or a track in a search result is played alone.
 
 The commands are executed one after the other, so a rule doesn't have to wait for the result of browsing:
 

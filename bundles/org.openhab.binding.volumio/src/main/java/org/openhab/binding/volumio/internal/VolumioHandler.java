@@ -940,8 +940,10 @@ public class VolumioHandler extends BaseThingHandler {
 
     private void executeBrowseAction(VolumioService service, String action) {
         VolumioEntry entry = null;
+        List<VolumioEntry> tracks;
         synchronized (lock) {
             entry = browser.getPlayable();
+            tracks = browser.getTracks();
             if (!service.equals(volumio) || entry == null) {
                 logger.debug("Nothing selected for {}", action);
                 return;
@@ -949,7 +951,14 @@ public class VolumioHandler extends BaseThingHandler {
         }
         try {
             switch (action) {
-                case VolumioBindingConstants.BROWSE_ACTION_PLAY -> play(service, entry);
+                case VolumioBindingConstants.BROWSE_ACTION_PLAY -> {
+                    int index = tracks.indexOf(entry);
+                    if (index >= 0) {
+                        service.playList(tracks, index);
+                    } else {
+                        play(service, entry);
+                    }
+                }
                 case VolumioBindingConstants.BROWSE_ACTION_ADD -> service.addToQueue(getQueueEntries(service, entry));
                 case VolumioBindingConstants.BROWSE_ACTION_PLAY_NEXT ->
                     service.playNext(getQueueEntries(service, entry));

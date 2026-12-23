@@ -46,6 +46,8 @@ public record VolumioEntry(String uri, String title, String artist, String album
     /** The schemes of a stream, any other URI is in the music library */
     private static final Set<String> STREAM_SCHEMES = Set.of("http", "https", "mms", "mmsh", "rtmp", "rtp", "rtsp");
 
+    private static final Set<String> RADIO_TYPES = Set.of("webradio", "mywebradio");
+
     /** The types that can't be browsed, all others are containers */
     private static final Set<String> TRACK_TYPES = Set.of("song", "track", "cuesong", "webradio", "mywebradio");
 
@@ -122,6 +124,10 @@ public record VolumioEntry(String uri, String title, String artist, String album
 
     public boolean isContainer() {
         return !TRACK_TYPES.contains(type);
+    }
+
+    public boolean isRadioStation() {
+        return RADIO_TYPES.contains(type);
     }
 
     /**

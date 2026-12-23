@@ -385,6 +385,20 @@ public class VolumioService {
         socket.emit(VolumioCommands.REPLACE_AND_PLAY, entry.toJson());
     }
 
+    /**
+     * Replaces the queue with a list of tracks
+     *
+     * @param tracks the tracks
+     * @param index the index of the track to start with
+     */
+    public void playList(List<VolumioEntry> tracks, int index) {
+        JSONObject data = new JSONObject();
+        data.put("item", tracks.get(index).toJson());
+        data.put("list", toJson(tracks));
+        data.put("index", index);
+        socket.emit(VolumioCommands.PLAY_ITEMS_LIST, data);
+    }
+
     public void addToQueue(List<VolumioEntry> entries) {
         socket.emit(VolumioCommands.ADD_TO_QUEUE, toJson(entries));
     }
