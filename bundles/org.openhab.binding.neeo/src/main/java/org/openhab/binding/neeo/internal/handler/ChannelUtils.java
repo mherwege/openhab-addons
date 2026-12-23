@@ -28,6 +28,7 @@ import org.openhab.binding.neeo.internal.models.NeeoScenarios;
 import org.openhab.core.thing.Channel;
 import org.openhab.core.thing.ThingUID;
 import org.openhab.core.thing.binding.builder.ChannelBuilder;
+import org.openhab.core.thing.type.ChannelKind;
 
 /**
  * Utility class for generating channels
@@ -87,8 +88,8 @@ class ChannelUtils {
         final List<Channel> channels = new ArrayList<>();
         channels.add(ChannelBuilder
                 .create(UidUtils.createChannelUID(thingUid, NeeoConstants.ROOM_GROUP_STATE_ID,
-                        NeeoConstants.ROOM_CHANNEL_CURRENTSTEP), "String")
-                .withType(NeeoConstants.ROOM_STATE_CURRENTSTEP_UID).build());
+                        NeeoConstants.ROOM_CHANNEL_CURRENTSTEP))
+                .withKind(ChannelKind.TRIGGER).withType(NeeoConstants.ROOM_STATE_CURRENTSTEP_UID).build());
         return channels;
     }
 
