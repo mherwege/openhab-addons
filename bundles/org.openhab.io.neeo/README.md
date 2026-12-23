@@ -643,8 +643,8 @@ Alternatively, you can configure the settings in the file `conf/services/neeo.cf
 
 # The maximum number of search results to return to the brain for any given
 # search request.
-# Default is 10
-#searchLimit=10
+# Default is 12
+#searchLimit=12
 
 # The interval (in seconds) to check the status of the brain to determine if the
 # brain is reachable or not.

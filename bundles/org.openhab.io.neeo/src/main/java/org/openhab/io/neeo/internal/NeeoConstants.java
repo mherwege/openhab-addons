@@ -68,6 +68,7 @@ public class NeeoConstants {
     public static final String CFG_EXPOSENEEOBINDING = "exposeNeeoBinding";
     public static final String CFG_CHECKSTATUSINTERVAL = "checkStatusInterval";
     public static final String CFG_SEARCHLIMIT = "searchLimit";
+    public static final int DEFAULT_SEARCHLIMIT = 12; // must match config.xml
 
     /** The name of the adapter */
     public static final String ADAPTER_NAME = NEEO_SDKNAME_PREFIX + "openHAB";

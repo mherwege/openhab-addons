@@ -67,7 +67,7 @@ public class TokenSearch {
         this.context = context;
 
         final Object searchLimitText = context.getComponentContext().getProperties().get(NeeoConstants.CFG_SEARCHLIMIT);
-        int searchLimit = 10;
+        int searchLimit = NeeoConstants.DEFAULT_SEARCHLIMIT;
         if (searchLimitText != null) {
             try {
                 searchLimit = Integer.parseInt(searchLimitText.toString());
@@ -208,7 +208,7 @@ public class TokenSearch {
 
     /**
      * The results of a token search. The return list of devices will be filtered by those below the threshold and
-     * limited to certain size (10 by default)
+     * limited to certain size (12 by default)
      *
      * @author Tim Roberts - initial contribution
      */
@@ -240,7 +240,7 @@ public class TokenSearch {
         }
 
         /**
-         * The list of devices that are below the threshold. The size of the arry will be limited to a certain size (10
+         * The list of devices that are below the threshold. The size of the arry will be limited to a certain size (12
          * by default)
          *
          * @return a non-null, possibly empty list of devices
