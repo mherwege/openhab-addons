@@ -69,6 +69,9 @@ public class VolumioBindingConstants {
     public static final String BROWSE_ACTION_ADD = "ADD";
     public static final String BROWSE_ACTION_PLAY_NEXT = "PLAY_NEXT";
 
+    // Channel configuration
+    public static final String CONFIG_BROWSE_PLAY_ON_SELECT = "playOnSelect";
+
     // discovery properties
     public static final String DISCOVERY_SERVICE_TYPE = "_Volumio._tcp.local.";
     public static final String DISCOVERY_NAME_PROPERTY = "volumioName";
@@ -78,6 +81,5 @@ public class VolumioBindingConstants {
     public static final String CONFIG_PROPERTY_HOSTNAME = "hostname";
     public static final String CONFIG_PROPERTY_PORT = "port";
     public static final String CONFIG_PROPERTY_PROTOCOL = "protocol";
-    public static final String CONFIG_PROPERTY_PLAY_ON_SELECT = "playOnSelect";
     public static final String CONFIG_PROPERTY_TIMEOUT = "timeout";
 }

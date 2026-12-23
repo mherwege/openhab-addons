@@ -898,8 +898,7 @@ public class VolumioHandler extends BaseThingHandler {
             }
         }
         if (!entry.isContainer()) {
-            if (Boolean.TRUE.equals(
-                    getThing().getConfiguration().get(VolumioBindingConstants.CONFIG_PROPERTY_PLAY_ON_SELECT))) {
+            if (isPlayOnSelect()) {
                 executeBrowseAction(service, VolumioBindingConstants.BROWSE_ACTION_PLAY);
             }
             return;
@@ -921,6 +920,15 @@ public class VolumioHandler extends BaseThingHandler {
                 updateBrowseChannels();
             }
         }
+    }
+
+    private boolean isPlayOnSelect() {
+        Channel channel = getThing().getChannel(VolumioBindingConstants.CHANNEL_BROWSE);
+        if (channel == null) {
+            return false;
+        }
+        Object value = channel.getConfiguration().get(VolumioBindingConstants.CONFIG_BROWSE_PLAY_ON_SELECT);
+        return Boolean.TRUE.equals(value);
     }
 
     private void search(VolumioService service, String query) {

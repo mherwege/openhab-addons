@@ -74,11 +74,6 @@
 				<default>5000</default>
 				<advanced>true</advanced>
 			</parameter>
-			<parameter name="playOnSelect" type="boolean" required="false">
-				<label>Play on Select</label>
-				<description>Play a track or radio station as soon as it is selected with the channel Browse</description>
-				<default>false</default>
-			</parameter>
 		</config-description>
 
 	</thing-type>
@@ -262,6 +257,13 @@
 		<description>URI of the selected container or track in the music library. The options are the entries of the
 			container, with ".." to go up.</description>
 		<autoUpdatePolicy>veto</autoUpdatePolicy>
+		<config-description>
+			<parameter name="playOnSelect" type="boolean" required="false">
+				<label>Play on Select</label>
+				<description>Play a track or radio station as soon as it is selected</description>
+				<default>false</default>
+			</parameter>
+		</config-description>
 	</channel-type>
 
 	<channel-type id="browse-action">
