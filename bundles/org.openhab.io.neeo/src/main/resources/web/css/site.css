@@ -395,6 +395,14 @@
 	background: lightgreen;
 }
 
+.deviceBreak.equipmentDeviceBreak {
+	background: lightblue;
+}
+
+.duplicateDevice {
+	color: darkorange;
+}
+
 .deviceBreak.virtualDeviceBreak {
 	background: lightgoldenrodyellow;
 }

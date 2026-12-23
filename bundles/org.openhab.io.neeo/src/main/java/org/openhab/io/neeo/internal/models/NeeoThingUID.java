@@ -67,6 +67,25 @@ public class NeeoThingUID extends ThingUID {
     }
 
     /**
+     * Checks if this is the UID of an equipment in the semantic model, the id is then the name of its item
+     *
+     * @return true for an equipment
+     */
+    public boolean isEquipment() {
+        return NeeoConstants.NEEOIO_BINDING_ID.equals(getBindingId())
+                && NeeoConstants.EQUIPMENT_THING_TYPE.equals(getThingType());
+    }
+
+    /**
+     * Checks if this is the UID of a virtual device, defined by the user in the dashboard
+     *
+     * @return true for a virtual device
+     */
+    public boolean isVirtual() {
+        return NeeoConstants.NEEOIO_BINDING_ID.equalsIgnoreCase(getBindingId()) && !isEquipment();
+    }
+
+    /**
      * Converts the {@link NeeoThingUID} to a {@link ThingUID}
      *
      * @return a non-null {@link ThingUID}

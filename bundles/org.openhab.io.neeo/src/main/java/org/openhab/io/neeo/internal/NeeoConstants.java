@@ -49,6 +49,7 @@ public class NeeoConstants {
     public static final String NEEOBINDING_DEVICE_ID = NEEOBINDING_BINDING_ID + ":device";
     public static final String NEEOIO_BINDING_ID = "neeo_io";
     public static final String VIRTUAL_THING_TYPE = "virtual";
+    public static final String EQUIPMENT_THING_TYPE = "equipment";
 
     /** Constant used to identify thread pool name */
     public static final String THREAD_POOL_NAME = "neeoio";

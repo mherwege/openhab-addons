@@ -222,7 +222,35 @@ function neeoController($scope, $http, $timeout, $window, orderBy, $uibModal, _)
         });
     }
     
+    // the names of the other equipment and things that expose the same items, by device uid
+    ctrl.duplicates = {};
+
+    var updateDuplicates = function() {
+        var isIncluded = (el)=>el.type !== undefined && el.type !== null && el.type !== "";
+        var byItem = {};
+        var exposed = ctrl.devices.filter((device)=>isIncluded(device) && !ctrl.isVirtualDevice(device));
+        var forEachItem = function(callback) {
+            exposed.forEach(function(device) {
+                device.channels.filter((channel)=>channel.kind === "item" && isIncluded(channel))
+                    .forEach((channel)=>callback(device, channel.itemName));
+            });
+        };
+        forEachItem((device, itemName)=>(byItem[itemName] = byItem[itemName] || new Set()).add(device));
+
+        var duplicates = {};
+        forEachItem(function(device, itemName) {
+            byItem[itemName].forEach(function(other) {
+                if (other !== device) {
+                    (duplicates[device.uid] = duplicates[device.uid] || new Set()).add(other.name);
+                }
+            });
+        });
+        ctrl.duplicates = {};
+        Object.keys(duplicates).forEach((uid)=>ctrl.duplicates[uid] = Array.from(duplicates[uid]).join(", "));
+    }
+
     $scope.$watch(function() { return ctrl.devices; }, function(nv, ov) {
+        updateDuplicates();
         for(var d = ctrl.devices.length - 1; d>=0; d--) {
             var device = ctrl.devices[d];
             var oldDevice = ctrl.oldDevices[d];
@@ -315,7 +343,48 @@ function neeoController($scope, $http, $timeout, $window, orderBy, $uibModal, _)
 
     ctrl.isVirtualDevice = function(device) {
         // MUST match NeeoConstants.java
-        return device.thingType == "virtual";
+        return device.uid.startsWith("neeo_io:") && !ctrl.isEquipment(device);
+    }
+
+    ctrl.isEquipment = function(device) {
+        // MUST match NeeoConstants.java
+        return device.uid.startsWith("neeo_io:equipment:");
+    }
+
+    ctrl.getSection = function(device) {
+        if (device.isNewDevice) {
+            return "New (Unsaved) Things";
+        }
+        if (ctrl.isEquipment(device)) {
+            return "openHAB Equipment";
+        }
+        return ctrl.isVirtualDevice(device) ? "Virtual Things" : "openHAB Things";
+    }
+
+    var sections = ["New (Unsaved) Things", "openHAB Equipment", "openHAB Things", "Virtual Things"];
+
+    // sorts the devices by section and name, together with their saved state
+    var sortDevices = function() {
+        var rows = ctrl.devices.map((device, idx)=>({ device: device, oldDevice: ctrl.oldDevices[idx] }));
+        rows = orderBy(rows, [(row)=>sections.indexOf(ctrl.getSection(row.device)), "device.name"]);
+        ctrl.devices = rows.map((row)=>row.device);
+        ctrl.oldDevices = rows.map((row)=>row.oldDevice);
+    }
+
+    // fills in the types that follow from the semantic model, for everything that is still excluded
+    ctrl.useSuggestedTypes = function(device) {
+        if (!device.type) {
+            device.type = device.suggestedType;
+        }
+        device.channels.forEach(function(channel) {
+            if (!channel.type && channel.suggestedType) {
+                channel.type = channel.suggestedType;
+                if (channel.type === "textlabel" && channel.labelVisible === undefined) {
+                    channel.labelVisible = true;
+                }
+            }
+        });
+        ctrl.selectedDevice = device;
     }
     
     ctrl.selectDevice = function(device) {
@@ -368,7 +437,7 @@ function neeoController($scope, $http, $timeout, $window, orderBy, $uibModal, _)
     }
     
     ctrl.removeChannel = function(device, channel) {
-        if (device.thingType !== 'virtual' && channel.kind === 'item' && channel.channelNbr === 1) {
+        if (!ctrl.isVirtualDevice(device) && channel.kind === 'item' && channel.channelNbr === 1) {
             $.jGrowl("Cannot remove the root channel number (1)", {theme : 'jgrowl-error'});
         } else {
             for(var x = device.channels.length - 1; x>=0;x--) {
@@ -466,6 +535,7 @@ function neeoController($scope, $http, $timeout, $window, orderBy, $uibModal, _)
                 var idx = _.indexOf(ctrl.devices, device);
                 if (idx >=0) {
                     ctrl.oldDevices[idx] = _.cloneDeep(device);
+                    sortDevices(); // a new device moves to its section
                 }
                 if (device.keys !== undefined && device.keys.length > 0) {
                     $.jGrowl("'" + device.name + "' was saved but you'll need to drop and re-add the device on the brain if you deleted or made changes (adding new items or changing lists will be active immediately).");
@@ -701,23 +771,8 @@ function neeoController($scope, $http, $timeout, $window, orderBy, $uibModal, _)
             }
             ctrl.isRefreshingDevices = false;
             
-            ctrl.devices = orderBy(ctrl.devices, function(device) {
-                var sortString = "";
-                
-                if (device.isEditing === true) {
-                    sortString = "0:";
-                } else if (device.isNewDevice) {
-                    sortString = "1:";
-                } else if (ctrl.isVirtualDevice(device)) {
-                    sortString = "2:";
-                } else {
-                    sortString = "3:";
-                }
-                
-                return sortString + device.name;
-            });
-            
             ctrl.oldDevices = _.cloneDeep(ctrl.devices);
+            sortDevices();
         }
         , function(response) {
             ctrl.devices = [];

@@ -23,6 +23,7 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
@@ -33,7 +34,7 @@ import org.openhab.core.thing.link.ItemChannelLinkRegistry;
 import org.openhab.core.thing.type.ChannelKind;
 import org.openhab.core.thing.type.ChannelType;
 import org.openhab.core.thing.type.ChannelTypeRegistry;
-import org.openhab.io.neeo.internal.NeeoConstants;
+import org.openhab.io.neeo.internal.EquipmentModel;
 import org.openhab.io.neeo.internal.NeeoUtil;
 import org.openhab.io.neeo.internal.ServiceContext;
 import org.slf4j.Logger;
@@ -413,15 +414,20 @@ public class NeeoDevice {
     }
 
     /**
-     * Merges the latest {@link Thing} into this device to create a new {@link NeeoDevice} that includes any changes
-     * from when it was defined to now (like channels being added or removed) or a new label
+     * Merges the latest {@link Thing} or equipment into this device to create a new {@link NeeoDevice} that includes
+     * any changes from when it was defined to now (like channels being added or removed) or a new label
      *
      * @param context the non-null service context
-     * @return the new {@link NeeoDevice} or null if the {@link Thing} doesn't exist anymore
+     * @return the new {@link NeeoDevice} or null if the {@link Thing} or equipment doesn't exist anymore
      */
     public @Nullable NeeoDevice merge(ServiceContext context) {
-        if (NeeoConstants.NEEOIO_BINDING_ID.equals(uid.getBindingId())) {
+        if (uid.isVirtual()) {
             return this;
+        }
+
+        if (uid.isEquipment()) {
+            final Item equipment = EquipmentModel.get(context.getItemRegistry(), uid);
+            return equipment == null ? null : mergeEquipment(equipment);
         }
 
         final Thing thing = context.getThingRegistry().get(uid.asThingUID());
@@ -497,8 +503,48 @@ public class NeeoDevice {
             }
         }
 
-        return new NeeoDevice(uid, driverVersion, type, manufacturer, thing.getLabel(), newChannels, timing,
-                deviceCapabilities, specificName, iconName, assignedAdapterName);
+        return with(thing.getLabel(), newChannels);
+    }
+
+    /**
+     * Merges the given equipment into this device. Stored channels keep their mapping as long as their item is still a
+     * point of the equipment, others are dropped. New points are added unmapped (excluded). Trigger channels are always
+     * kept, as they are added by the user.
+     *
+     * @param equipment the non-null equipment this device represents
+     * @return the new, merged {@link NeeoDevice}
+     */
+    NeeoDevice mergeEquipment(Item equipment) {
+        final Map<Item, String> points = EquipmentModel.getPoints(equipment);
+        final Set<String> pointNames = points.keySet().stream().map(Item::getName).collect(Collectors.toSet());
+
+        final Set<String> knownNames = new HashSet<>();
+        final Set<String> existingLabels = new HashSet<>();
+        final List<NeeoDeviceChannel> newChannels = new ArrayList<>();
+        for (NeeoDeviceChannel c : channels) {
+            if (c.getKind() == NeeoDeviceChannelKind.TRIGGER) {
+                newChannels.add(c);
+            } else if (pointNames.contains(c.getItemName())) {
+                knownNames.add(c.getItemName());
+                newChannels.add(c);
+                existingLabels.add(c.getLabel());
+            } else {
+                logger.debug("Dropping {} from device {}: no longer a point of the equipment", c.getItemName(), uid);
+            }
+        }
+
+        for (Entry<Item, String> point : points.entrySet()) {
+            if (!knownNames.contains(point.getKey().getName())) {
+                newChannels.addAll(NeeoDeviceChannel.from(point.getKey(), point.getValue(), existingLabels));
+            }
+        }
+
+        return with(EquipmentModel.getLabel(equipment), newChannels);
+    }
+
+    private NeeoDevice with(@Nullable String newName, List<NeeoDeviceChannel> newChannels) {
+        return new NeeoDevice(uid, driverVersion, type, manufacturer, newName, newChannels, timing, deviceCapabilities,
+                specificName, iconName, assignedAdapterName);
     }
 
     /**

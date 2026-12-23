@@ -20,6 +20,7 @@ import java.util.stream.Collectors;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.openhab.core.addon.AddonInfo;
+import org.openhab.core.items.Item;
 import org.openhab.core.thing.Thing;
 import org.openhab.core.thing.type.ThingType;
 import org.openhab.io.neeo.internal.models.NeeoDevice;
@@ -96,6 +97,13 @@ public class TokenSearch {
             score += search("openhab", needles);
             // score += searchAlgorithm(thing.getLocation(), needles);
             score += search(device.getUid().getBindingId(), needles);
+
+            final Item equipment = EquipmentModel.get(context.getItemRegistry(), device.getUid());
+            final String room = equipment == null ? null
+                    : EquipmentModel.getLocation(context.getItemRegistry(), equipment);
+            if (room != null) {
+                score += search(room, needles);
+            }
 
             final Thing thing = context.getThingRegistry().get(device.getUid().asThingUID());
             if (thing != null) {

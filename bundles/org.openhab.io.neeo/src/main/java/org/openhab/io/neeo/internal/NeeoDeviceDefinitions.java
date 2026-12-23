@@ -28,8 +28,8 @@ import java.util.zip.CRC32;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
+import org.openhab.core.items.Item;
 import org.openhab.core.thing.Thing;
-import org.openhab.core.thing.ThingRegistry;
 import org.openhab.io.neeo.internal.models.NeeoDevice;
 import org.openhab.io.neeo.internal.models.NeeoDeviceChannel;
 import org.openhab.io.neeo.internal.models.NeeoDeviceType;
@@ -144,15 +144,10 @@ public class NeeoDeviceDefinitions {
 
             final List<NeeoDevice> devices = new ArrayList<>();
 
-            // filter for only things that are still valid
-            final ThingRegistry thingRegistry = context.getThingRegistry();
+            // filter for only things and equipment that are still valid
             for (NeeoDevice device : uidToDevice.values()) {
-                if (NeeoConstants.NEEOIO_BINDING_ID.equalsIgnoreCase(device.getUid().getBindingId())) {
+                if (exists(device.getUid())) {
                     devices.add(device);
-                } else {
-                    if (thingRegistry.get(device.getUid().asThingUID()) != null) {
-                        devices.add(device);
-                    }
                 }
             }
 
@@ -164,10 +159,19 @@ public class NeeoDeviceDefinitions {
         }
     }
 
+    private boolean exists(NeeoThingUID uid) {
+        if (uid.isVirtual()) {
+            return true;
+        }
+        // an item without semantic tag keeps its definition, the tag may come back
+        return uid.isEquipment() ? context.getItemRegistry().get(uid.getId()) != null
+                : context.getThingRegistry().get(uid.asThingUID()) != null;
+    }
+
     /**
      * Adds/Replaces the specified device definition and then {@link #save()}. The driver version is raised if it isn't
-     * higher than any driver version stored before for the same thing. The device gets its own adapter name if the brain
-     * can't distinguish its uid from that of another device.
+     * higher than any driver version stored before for the same thing. The device gets its own adapter name if the
+     * brain can't distinguish its uid from that of another device.
      *
      * @param device the non-null device definition
      * @return the stored device definition, with its possibly raised driver version and assigned adapter name
@@ -287,7 +291,11 @@ public class NeeoDeviceDefinitions {
     @Nullable
     public NeeoDevice getDevice(NeeoThingUID uid) {
         final NeeoDevice device = uidToDevice.get(uid);
-        if (device == null) {
+        if (device == null && uid.isEquipment()) {
+            final Item equipment = EquipmentModel.get(context.getItemRegistry(), uid);
+            final NeeoDevice converted = equipment == null ? null : converter.convertEquipment(equipment);
+            return converted == null ? null : driverVersions.apply(converted);
+        } else if (device == null) {
             final Thing thing = context.getThingRegistry().get(uid.asThingUID());
             if (thing == null) {
                 logger.debug("Unknown thing uid {}", uid);
@@ -351,7 +359,8 @@ public class NeeoDeviceDefinitions {
         }
         for (NeeoThingUID uid : findThings(brainUid)) {
             // without a stored definition, things are only on the brain when they are exposed by default
-            if (exposeAll || (exposeNeeoBinding && NeeoConstants.NEEOBINDING_BINDING_ID.equals(uid.getBindingId()))) {
+            if ((exposeAll && !uid.isEquipment())
+                    || (exposeNeeoBinding && NeeoConstants.NEEOBINDING_BINDING_ID.equals(uid.getBindingId()))) {
                 uids.add(uid);
             }
         }
@@ -359,12 +368,18 @@ public class NeeoDeviceDefinitions {
     }
 
     /**
-     * Finds the things without a stored definition that have the given name on the brain
+     * Finds the things and equipment without a stored definition that have the given name on the brain
      */
     private Set<NeeoThingUID> findThings(String brainUid) {
         final Set<NeeoThingUID> uids = new HashSet<>();
         for (Thing thing : context.getThingRegistry().getAll()) {
             final NeeoThingUID uid = new NeeoThingUID(thing.getUID());
+            if (!uidToDevice.containsKey(uid) && hasBrainUid(uid, brainUid)) {
+                uids.add(uid);
+            }
+        }
+        for (Item equipment : EquipmentModel.getAll(context.getItemRegistry())) {
+            final NeeoThingUID uid = new NeeoThingUID(NeeoConstants.EQUIPMENT_THING_TYPE, equipment.getName());
             if (!uidToDevice.containsKey(uid) && hasBrainUid(uid, brainUid)) {
                 uids.add(uid);
             }
@@ -418,25 +433,27 @@ public class NeeoDeviceDefinitions {
     }
 
     /**
-     * Get's all things defined in openHAB. This will include virtual devices defined by the user plus all things in the
-     * registry (merged with our definition)
+     * Get's all things defined in openHAB. This will include virtual devices defined by the user plus all equipment and
+     * things in the registries (merged with our definition)
      *
      * @return a non-null, possibly empty list of {@link NeeoDevice}
      */
     public List<NeeoDevice> getAllDevices() {
         final List<NeeoDevice> devices = new ArrayList<>();
         for (Entry<NeeoThingUID, NeeoDevice> entry : uidToDevice.entrySet()) {
-            if (NeeoConstants.NEEOIO_BINDING_ID.equalsIgnoreCase(entry.getKey().getBindingId())) {
-                devices.add(entry.getValue());
+            final NeeoDevice mergedDevice = entry.getValue().merge(context);
+            if (mergedDevice == null) {
+                logger.debug("{} doesn't exist in registry anymore", entry.getKey());
             } else {
-                final Thing thing = context.getThingRegistry().get(entry.getKey().asThingUID());
-                if (thing == null) {
-                    logger.debug("Thing {} doesn't exist in registry anymore", entry.getKey());
-                } else {
-                    final NeeoDevice mergedDevice = entry.getValue().merge(context);
-                    if (mergedDevice != null) {
-                        devices.add(mergedDevice);
-                    }
+                devices.add(mergedDevice);
+            }
+        }
+
+        for (Item equipment : EquipmentModel.getAll(context.getItemRegistry())) {
+            if (!uidToDevice.containsKey(new NeeoThingUID(NeeoConstants.EQUIPMENT_THING_TYPE, equipment.getName()))) {
+                final NeeoDevice device = converter.convertEquipment(equipment);
+                if (device != null) {
+                    devices.add(driverVersions.apply(device));
                 }
             }
         }

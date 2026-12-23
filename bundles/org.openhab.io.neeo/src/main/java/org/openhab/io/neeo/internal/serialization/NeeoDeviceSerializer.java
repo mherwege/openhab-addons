@@ -15,21 +15,26 @@ package org.openhab.io.neeo.internal.serialization;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Set;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
+import org.openhab.core.items.Item;
 import org.openhab.core.thing.Thing;
 import org.openhab.core.thing.ThingStatus;
 import org.openhab.core.thing.type.ThingType;
 import org.openhab.io.neeo.NeeoService;
+import org.openhab.io.neeo.internal.EquipmentModel;
 import org.openhab.io.neeo.internal.NeeoBrainServlet;
-import org.openhab.io.neeo.internal.NeeoConstants;
 import org.openhab.io.neeo.internal.NeeoDeviceKeys;
 import org.openhab.io.neeo.internal.NeeoUtil;
 import org.openhab.io.neeo.internal.ServiceContext;
+import org.openhab.io.neeo.internal.models.ItemSubType;
 import org.openhab.io.neeo.internal.models.NeeoDevice;
 import org.openhab.io.neeo.internal.models.NeeoDeviceChannel;
 import org.openhab.io.neeo.internal.models.NeeoDeviceTiming;
@@ -159,7 +164,7 @@ public class NeeoDeviceSerializer implements JsonSerializer<NeeoDevice>, JsonDes
 
         jsonObject.addProperty("thingType", uid.getThingType());
 
-        if (NeeoConstants.NEEOIO_BINDING_ID.equalsIgnoreCase(uid.getBindingId())) {
+        if (uid.isVirtual() || uid.isEquipment()) {
             jsonObject.addProperty("thingStatus", uid.getThingType().toUpperCase());
         }
 
@@ -167,7 +172,9 @@ public class NeeoDeviceSerializer implements JsonSerializer<NeeoDevice>, JsonDes
         if (localContext != null) {
             jsonObject.addProperty("brainUid", NeeoUtil.getBrainUid(device.getAdapterName()));
 
-            if (!NeeoConstants.NEEOIO_BINDING_ID.equalsIgnoreCase(uid.getBindingId())) {
+            if (uid.isEquipment()) {
+                addEquipmentInfo(jsonObject, channels, EquipmentModel.get(localContext.getItemRegistry(), uid));
+            } else if (!uid.isVirtual()) {
                 final Thing thing = localContext.getThingRegistry().get(device.getUid().asThingUID());
                 jsonObject.addProperty("thingStatus",
                         thing == null ? ThingStatus.UNKNOWN.name() : thing.getStatus().name());
@@ -212,5 +219,30 @@ public class NeeoDeviceSerializer implements JsonSerializer<NeeoDevice>, JsonDes
         }
 
         return jsonObject;
+    }
+
+    /**
+     * Adds the suggested types, and the label of the equipment inside this equipment that a point belongs to
+     */
+    private static void addEquipmentInfo(JsonObject jsonObject, JsonArray channels, @Nullable Item equipment) {
+        if (equipment == null) {
+            return;
+        }
+        jsonObject.addProperty("suggestedType", EquipmentModel.suggestDeviceType(equipment).toString());
+
+        final Map<String, Entry<Item, String>> points = new HashMap<>();
+        EquipmentModel.getPoints(equipment).entrySet().forEach(e -> points.put(e.getKey().getName(), e));
+        for (JsonElement channel : channels) {
+            final JsonObject jo = (JsonObject) channel;
+            final Entry<Item, String> point = points.get(jo.get("itemName").getAsString());
+            if (point == null || !jo.has("itemLabel")) {
+                continue; // a trigger, or not a point anymore
+            }
+            final ItemSubType subType = ItemSubType.parse(jo.get("subType").getAsString());
+            jo.addProperty("suggestedType", EquipmentModel.suggestCapabilityType(point.getKey(), subType).toString());
+            if (!point.getValue().isEmpty()) {
+                jo.addProperty("itemLabel", point.getValue() + "#" + jo.get("itemLabel").getAsString());
+            }
+        }
     }
 }

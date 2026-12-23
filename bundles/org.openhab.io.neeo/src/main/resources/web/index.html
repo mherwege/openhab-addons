@@ -457,15 +457,7 @@
                                     </div>
 
                                     <div ng-repeat="device in (filteredDevices = (ctrl.devices | filter: ctrl.thingSearch)) track by $index">
-                                        <div class="newDeviceBreak deviceBreak" ng-if="$first && device.isNewDevice">
-                                            New (Unsaved) Things
-                                        </div>
-                                        <div class="virtualDeviceBreak deviceBreak" ng-if="!device.isNewDevice && ctrl.isVirtualDevice(device) && ($first || filteredDevices[$index - 1].isNewDevice)">
-                                            Virtual Things
-                                        </div>
-                                        <div class="normalDeviceBreak deviceBreak" ng-if="!ctrl.isVirtualDevice(device) && ($first || ctrl.isVirtualDevice(filteredDevices[$index - 1]))">
-                                            openHAB Things
-                                        </div>
+                                        <div class="deviceBreak" ng-if="$first || ctrl.getSection(device) !== ctrl.getSection(filteredDevices[$index - 1])" ng-class="{ 'newDeviceBreak': device.isNewDevice, 'equipmentDeviceBreak': ctrl.isEquipment(device), 'virtualDeviceBreak': !device.isNewDevice && ctrl.isVirtualDevice(device), 'normalDeviceBreak': !ctrl.isEquipment(device) && !ctrl.isVirtualDevice(device) }" ng-bind="ctrl.getSection(device)"></div>
                                         <div class="deviceInfo" ng-class-even="'deviceEvenRow'" ng-class="{'info': ctrl.selectedDevice == device }">
                                             <div class="deviceLinked">
                                                 <i class="far fa-check-circle" aria-hidden="true" ng-show='device.keys !== undefined && device.keys.length > 0'></i>
@@ -477,7 +469,10 @@
                                             <div class="deviceInfoPopup" uib-popover-template="'devicePopover.html'" popover-trigger="'outsideClick'" popover-placement="bottom-left">
                                                 <i class="fas fa-info-circle" aria-hidden="true"></i>
                                             </div>
-                                            <div class="deviceName" ng-if="!ctrl.isVirtualDevice(device)" ng-bind="device.name"></div>
+                                            <div class="deviceName" ng-if="!ctrl.isVirtualDevice(device)">
+                                                <span ng-bind="device.name"></span>
+                                                <i class="duplicateDevice fas fa-exclamation-triangle" aria-hidden="true" ng-if="ctrl.duplicates[device.uid]" uib-tooltip="Items of this device are also exposed by: {{ctrl.duplicates[device.uid]}}"></i>
+                                            </div>
                                             <div class="deviceName" ng-if="ctrl.isVirtualDevice(device)">
                                                 <input ng-model="device.name" ng-focus="device.isEditing = true" ng-blur="device.isEditing = false" placeholder="Enter a name..."/>
                                             </div>
@@ -498,6 +493,9 @@
                                             <div class="deviceActions">
                                                 <button uib-tooltip="Advanced Properties" ng-click="ctrl.showAdvancedProperties(device)" class="advProp btn btn-xs" ng-class="">
                                                     <i class="fas fa-cog" aria-hidden="true"></i>
+                                                </button>
+                                                <button uib-tooltip="Use the suggested types for everything that is excluded" ng-if="ctrl.isEquipment(device)" ng-click="ctrl.useSuggestedTypes(device)" class="suggestTypes btn btn-xs">
+                                                    <i class="fas fa-magic" aria-hidden="true"></i>
                                                 </button>
                                                 <button uib-tooltip="Add a virtual item" ng-if="ctrl.isVirtualDevice(device)" ng-click="ctrl.addVirtualItems(device)" class="addItem btn btn-xs" ng-class="">
                                                     <i class="far fa-plus-square" aria-hidden="true"></i>

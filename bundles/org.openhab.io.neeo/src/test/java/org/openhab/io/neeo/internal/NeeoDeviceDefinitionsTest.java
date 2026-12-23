@@ -23,6 +23,7 @@ import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.openhab.core.items.ItemRegistry;
 import org.openhab.core.thing.Thing;
 import org.openhab.core.thing.ThingRegistry;
 import org.openhab.core.thing.ThingUID;
@@ -53,6 +54,9 @@ public class NeeoDeviceDefinitionsTest {
         final ThingRegistry thingRegistry = mock(ThingRegistry.class);
         when(thingRegistry.getAll()).thenReturn(things);
         when(context.getThingRegistry()).thenReturn(thingRegistry);
+        final ItemRegistry itemRegistry = mock(ItemRegistry.class);
+        when(itemRegistry.getItems()).thenReturn(List.of());
+        when(context.getItemRegistry()).thenReturn(itemRegistry);
     }
 
     private NeeoDeviceDefinitions definitions(String... storedUids) {

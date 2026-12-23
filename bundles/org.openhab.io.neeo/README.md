@@ -15,7 +15,7 @@ This integration complements the NEEO binding by exposing a brain's devices to a
 The openHAB NEEO Integration will provide the following:
 
 - Automatic discovery of NEEO brains on the network and automatic registering of the openHAB as an SDK.
-- A NEEO dashboard tile that will show the status of NEEO Brain connections and provide the ability to customize the mapping between openHAB things/item and NEEO device/capabilities.
+- A NEEO dashboard tile that will show the status of NEEO Brain connections and provide the ability to customize the mapping between openHAB equipment/things/items and NEEO device/capabilities.
 - Discovery of openHAB things on the NEEO app.
 - Full two-way communication between openHAB and brain.
 
@@ -86,10 +86,14 @@ You can force the issue immediately by doing an "Add Brain" with the new IP addr
 
 The Things tab is where you specify the mappings.
 
-There are two types of devices listed here:
+There are three types of devices listed here:
 
+1. openHAB equipment - any equipment in the semantic model of openHAB, with its points.
 1. openHAB things - any openHAB 2 Thing in the openHAB system and optionally (see configuration), any NEEO binding Thing.
 1. virtual things - these are things you defined that can mix/match any openHAB 1 or openHAB 2 item.
+
+openHAB equipment is the best fit in most cases: it already groups the items you control together, also when they come from different things.
+See openHAB Equipment below for the details.
 
 openHAB things can be mapped to a NEEO device and the items within the thing can be mapped to NEEO device capabilities (buttons, lists, switches, sliders, etc.).
 Virtual things represent a 'thing' that doesn't exist in openHAB but that you would like to define as a NEEO device.
@@ -98,7 +102,7 @@ You can then add openHAB 1/openHAB 2 items to that virtual thing and those items
 There are two types of items supported:
 
 1. Any valid openHAB item (openHAB 1 or openHAB 2).
-1. Trigger channels - any trigger channel defined in an openHAB thing or any trigger channel that you add to an existing thing (regardless of whether it is an openHAB thing or a virtual thing).
+1. Trigger channels - any trigger channel defined in an openHAB thing or any trigger channel that you add to an existing thing (regardless of whether it is an openHAB equipment, an openHAB thing or a virtual thing).
 
 Trigger channels are useful to add to an existing thing if you want to add a button on NEEO that when pushed, can perform some rule that you have defined on a trigger.
 
@@ -114,6 +118,25 @@ Mappings consist of two parts:
 Please see this screenshot for reference to the next two sections.
 This screen partially shows the setup of my Russound (whole house music system):
 ![Configuration](doc/dashboardthings.png)
+
+#### openHAB Equipment
+
+Every item with an equipment tag in the semantic model is listed, if it has at least one point.
+
+- The points of equipment that is part of the equipment are included, with the label of that equipment in front. For example, a TV set also has the points of the receiver in it.
+- An equipment that is a single item instead of a group has that item as its only point.
+- All equipment is excluded by default, also with the option `exposeAll`.
+- The name of the device is the label of the equipment. A new label, and added or removed points, are picked up automatically. New points are excluded until you map them. The NEEO labels of the points you already saved don't change.
+- The name of the item identifies the device. If you rename the item, you need to set up the device again and add it again on the Brain.
+- Points have no trigger channels, but you can add your own trigger to the device.
+
+Press the magic wand icon to fill in the types that follow from the semantic tags and the item types.
+It only changes what is still excluded, and nothing is saved until you press the SAVE icon.
+Types that need more information, such as buttons and lists, are not filled in.
+
+The items of an equipment are normally also linked to a thing.
+Expose only one of them, or you get the same device twice on the Brain.
+The dashboard shows a warning sign next to the name when items are exposed by more than one equipment or thing.
 
 #### NEEO Text Label
 
@@ -226,8 +249,8 @@ The same script is used for all requests, so declare everything inside the funct
 
 #### Thing to Device
 
-The first step in mapping is to map an openHAB thing to a NEEO device type.
-You may either choose an existing openHAB item or create a new 'virtual' thing by pressing the "+ Virtual" button and assigning a name to it.
+The first step in mapping is to map an openHAB equipment or thing to a NEEO device type.
+You may either choose an existing openHAB equipment or thing, or create a new 'virtual' thing by pressing the "+ Virtual" button and assigning a name to it.
 
 The following action can then be performed:
 
@@ -235,11 +258,12 @@ The following action can then be performed:
 1. Press the "i" button to see information about the thing (online status, UID on the Brain, driver version, etc).
 1. [Virtual things] Modify the device name.
 1. Specify or choose the NEEO device type for the openHAB thing.
+1. [openHAB equipment] Press the magic wand icon to use the suggested types for everything that is excluded.
 1. [Virtual things] Press the "+" icon to add new items to the device.
 1. Press the puzzle piece icon to add new trigger channel to the device.
 1. Press the SAVE icon to save the mapping for the openHAB thing.
 1. Press the REFRESH icon to refresh the mapping to the last saved state (discarding any pending changes).
-1. [openHAB things] Press the RESTORE icon to restore the mapping to its original content (discarding any pending changes).
+1. [openHAB equipment and things] Press the RESTORE icon to restore the mapping to its original content (discarding any pending changes).
 1. [Virtual things] Press the DELETE icon to delete the thing.
 1. [things with trigger channel(s)] Press the code icon ("Rules template") to get example rules for the triggers.
 1. [NON-ACCESSORIE/LIGHT] Specify device timings (see below).
@@ -286,7 +310,7 @@ You do NOT need to specify any POWER buttons or POWER STATE sensor nor will the 
 
 The Brain identifies a device by a UID of at most 48 characters, made from the UID of the thing.
 It cuts off longer UIDs, the "i" button shows the UID as it is on the Brain.
-This is not the name you see when you search for a device on the Brain, that is the name of the device in the dashboard (the label of the thing).
+This is not the name you see when you search for a device on the Brain, that is the name of the device in the dashboard (the label of the equipment or thing).
 When you save a device that would get the same UID as another device, it automatically gets its own UID on the Brain, and the dashboard tells you so.
 If that device was already on the Brain, you need to delete it there and add it again.
 

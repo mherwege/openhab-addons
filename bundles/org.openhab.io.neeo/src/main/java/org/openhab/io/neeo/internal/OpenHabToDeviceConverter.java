@@ -41,7 +41,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * The class will handle the conversion between a {@link Thing} and a {@link NeeoDevice}
+ * The class will handle the conversion between a {@link Thing} or equipment and a {@link NeeoDevice}
  *
  * @author Tim Roberts - Initial Contribution
  */
@@ -158,6 +158,30 @@ class OpenHabToDeviceConverter {
                 return null;
             }
         }
+    }
+
+    /**
+     * Convert the equipment to a {@link NeeoDevice}. It is always excluded, as its items normally also belong to a
+     * thing.
+     *
+     * @param equipment the non-null equipment
+     * @return a potentially null neeo device
+     */
+    @Nullable
+    NeeoDevice convertEquipment(Item equipment) {
+        final Set<String> existingLabels = new HashSet<>();
+        final List<NeeoDeviceChannel> channels = new ArrayList<>();
+        EquipmentModel.getPoints(equipment)
+                .forEach((point, label) -> channels.addAll(NeeoDeviceChannel.from(point, label, existingLabels)));
+
+        if (channels.isEmpty()) {
+            logger.debug("No points found for equipment {} - ignoring", equipment.getName());
+            return null;
+        }
+
+        return new NeeoDevice(new NeeoThingUID(NeeoConstants.EQUIPMENT_THING_TYPE, equipment.getName()), 0,
+                NeeoDeviceType.EXCLUDE, "openHAB", EquipmentModel.getLabel(equipment), channels, null, null, null,
+                null);
     }
 
     /**
