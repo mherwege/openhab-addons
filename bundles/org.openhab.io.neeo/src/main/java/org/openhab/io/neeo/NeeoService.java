@@ -285,8 +285,8 @@ public class NeeoService implements EventSubscriber, NetworkAddressChangeListene
                             sysInfo.getHostname(), RETRY_SECONDS, e.getMessage());
                 }
                 logger.debug("Error during servlet startup", e);
-                startAttempts.put(servletUrl, scheduler.schedule(() -> brainDiscovered(sysInfo, ipAddress),
-                        RETRY_SECONDS, TimeUnit.SECONDS));
+                startAttempts.put(servletUrl,
+                        scheduler.schedule(() -> brainDiscovered(sysInfo, ipAddress), RETRY_SECONDS, TimeUnit.SECONDS));
             }
         }
     }

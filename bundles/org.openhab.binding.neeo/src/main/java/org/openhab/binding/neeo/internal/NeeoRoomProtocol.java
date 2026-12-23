@@ -250,8 +250,10 @@ public class NeeoRoomProtocol {
 
         final NeeoScenario scenario = neeoRoom.getScenarios().getScenario(scenarioKey);
         if (scenario != null) {
-            callback.stateChanged(UidUtils.createChannelId(NeeoConstants.ROOM_GROUP_SCENARIO_ID,
-                    NeeoConstants.ROOM_CHANNEL_CONFIGURED, scenarioKey), OnOffType.from(scenario.isConfigured()));
+            callback.stateChanged(
+                    UidUtils.createChannelId(NeeoConstants.ROOM_GROUP_SCENARIO_ID,
+                            NeeoConstants.ROOM_CHANNEL_CONFIGURED, scenarioKey),
+                    OnOffType.from(scenario.isConfigured()));
         }
     }
 
