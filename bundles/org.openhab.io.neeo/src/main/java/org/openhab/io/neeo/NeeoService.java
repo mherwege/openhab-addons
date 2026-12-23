@@ -34,6 +34,7 @@ import org.openhab.core.io.net.http.HttpClientFactory;
 import org.openhab.core.io.rest.auth.AuthFilter;
 import org.openhab.core.io.transport.mdns.MDNSClient;
 import org.openhab.core.items.ItemRegistry;
+import org.openhab.core.items.events.GroupItemStateChangedEvent;
 import org.openhab.core.items.events.ItemStateChangedEvent;
 import org.openhab.core.net.CidrAddress;
 import org.openhab.core.net.NetworkAddressChangeListener;
@@ -342,13 +343,14 @@ public class NeeoService implements EventSubscriber, NetworkAddressChangeListene
     }
 
     /**
-     * Returns {@link ItemStateChangedEvent#TYPE} for the type of events to subscribe to
+     * Returns {@link ItemStateChangedEvent#TYPE} for the type of events to subscribe to, and
+     * {@link GroupItemStateChangedEvent#TYPE} for groups that get their state from their members
      *
      * @see org.openhab.core.events.EventSubscriber#getSubscribedEventTypes()
      */
     @Override
     public Set<String> getSubscribedEventTypes() {
-        return Set.of(ItemStateChangedEvent.TYPE);
+        return Set.of(ItemStateChangedEvent.TYPE, GroupItemStateChangedEvent.TYPE);
     }
 
     @Override
