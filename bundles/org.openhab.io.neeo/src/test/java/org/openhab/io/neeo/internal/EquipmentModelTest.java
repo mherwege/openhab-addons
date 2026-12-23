@@ -143,6 +143,21 @@ public class EquipmentModelTest {
     }
 
     @Test
+    public void allEquipmentCanBeExposed() {
+        when(context.isExposeAllEquipment()).thenReturn(true);
+        receiver.addGroupName("TV");
+        final NeeoDeviceDefinitions definitions = definitions();
+
+        // not the receiver, its points are already exposed by the tv set
+        final List<NeeoDevice> exposed = definitions.getExposed();
+        assertEquals(1, exposed.size());
+        assertEquals(UID, exposed.get(0).getUid());
+        assertEquals("TV", exposed.get(0).getType().toString());
+        assertEquals(List.of(NeeoCapabilityType.SWITCH, NeeoCapabilityType.SLIDER),
+                exposed.get(0).getChannels().stream().map(NeeoDeviceChannel::getType).toList());
+    }
+
+    @Test
     public void storedEquipmentFollowsTheModel() {
         final NeeoDeviceDefinitions definitions = definitions();
         definitions.put(stored(channel(NeeoDeviceChannelKind.ITEM, "TV_Power", "POWER TOGGLE"),

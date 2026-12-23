@@ -17,6 +17,7 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Set;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
@@ -54,8 +55,11 @@ class OpenHabToDeviceConverter {
     /** The service context */
     private final ServiceContext context;
 
-    /** Whether to expose all items by default or not */
-    private final boolean exposeAll;
+    /** Whether to expose all things by default or not */
+    private final boolean exposeAllThings;
+
+    /** Whether to expose all equipment by default or not */
+    private final boolean exposeAllEquipment;
 
     /** Whether to expose things by the NEEO binding by default or not */
     private final boolean exposeNeeoBinding;
@@ -68,7 +72,8 @@ class OpenHabToDeviceConverter {
     OpenHabToDeviceConverter(ServiceContext context) {
         this.context = context;
 
-        exposeAll = context.isExposeAllThings();
+        exposeAllThings = context.isExposeAllThings();
+        exposeAllEquipment = context.isExposeAllEquipment();
         exposeNeeoBinding = context.isExposeNeeoBinding();
     }
 
@@ -104,7 +109,7 @@ class OpenHabToDeviceConverter {
                     } else {
                         type = NeeoCapabilityType.guessType(channelType);
                     }
-                } else if (exposeAll) {
+                } else if (exposeAllThings) {
                     type = NeeoCapabilityType.guessType(channelType);
                 }
 
@@ -150,8 +155,8 @@ class OpenHabToDeviceConverter {
             }
         } else {
             try {
-                return new NeeoDevice(thing, channels, exposeAll ? NeeoUtil.guessType(thing) : NeeoDeviceType.EXCLUDE,
-                        null);
+                final NeeoDeviceType type = exposeAllThings ? NeeoUtil.guessType(thing) : NeeoDeviceType.EXCLUDE;
+                return new NeeoDevice(thing, channels, type, null);
             } catch (IllegalArgumentException e) {
                 logger.debug("NeeoDevice constructor threw an IAE - ignoring device: {} - {}", thing.getUID(),
                         e.getMessage(), e);
@@ -161,26 +166,30 @@ class OpenHabToDeviceConverter {
     }
 
     /**
-     * Convert the equipment to a {@link NeeoDevice}. It is always excluded, as its items normally also belong to a
-     * thing.
+     * Convert the equipment to a {@link NeeoDevice}. It is excluded unless all equipment is exposed. Equipment that is
+     * part of another equipment stays excluded, as its points are already exposed by the other one.
      *
      * @param equipment the non-null equipment
      * @return a potentially null neeo device
      */
     @Nullable
     NeeoDevice convertEquipment(Item equipment) {
+        final boolean expose = exposeAllEquipment
+                && !EquipmentModel.isPartOfEquipment(context.getItemRegistry(), equipment);
         final Set<String> existingLabels = new HashSet<>();
         final List<NeeoDeviceChannel> channels = new ArrayList<>();
-        EquipmentModel.getPoints(equipment)
-                .forEach((point, label) -> channels.addAll(NeeoDeviceChannel.from(point, label, existingLabels)));
+        for (Entry<Item, String> point : EquipmentModel.getPoints(equipment).entrySet()) {
+            channels.addAll(NeeoDeviceChannel.from(point.getKey(), point.getValue(), expose, existingLabels));
+        }
 
         if (channels.isEmpty()) {
             logger.debug("No points found for equipment {} - ignoring", equipment.getName());
             return null;
         }
 
-        return new NeeoDevice(new NeeoThingUID(NeeoConstants.EQUIPMENT_THING_TYPE, equipment.getName()), 0,
-                NeeoDeviceType.EXCLUDE, "openHAB", EquipmentModel.getLabel(equipment), channels, null, null, null,
+        final NeeoThingUID uid = new NeeoThingUID(NeeoConstants.EQUIPMENT_THING_TYPE, equipment.getName());
+        final NeeoDeviceType type = expose ? EquipmentModel.suggestDeviceType(equipment) : NeeoDeviceType.EXCLUDE;
+        return new NeeoDevice(uid, 0, type, "openHAB", EquipmentModel.getLabel(equipment), channels, null, null, null,
                 null);
     }
 

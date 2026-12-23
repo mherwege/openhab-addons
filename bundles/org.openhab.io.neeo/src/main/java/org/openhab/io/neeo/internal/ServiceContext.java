@@ -28,6 +28,8 @@ import org.openhab.core.util.StringUtils;
 import org.openhab.io.neeo.internal.models.NeeoThingUID;
 import org.ops4j.pax.web.service.http.HttpService;
 import org.osgi.service.component.ComponentContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Provides the services for a given context
@@ -36,6 +38,9 @@ import org.osgi.service.component.ComponentContext;
  */
 @NonNullByDefault
 public class ServiceContext {
+
+    /** The logger */
+    private final Logger logger = LoggerFactory.getLogger(ServiceContext.class);
 
     /** The component context provided by openHAB during # */
     private final ComponentContext componentContext;
@@ -103,6 +108,12 @@ public class ServiceContext {
         this.mdnsClient = mdnsClient;
         this.eventPublisher = eventPublisher;
         this.networkAddressService = networkAddressService;
+
+        if (isEnabled(NeeoConstants.CFG_EXPOSE_ALL) && isExposeAllEquipment()) {
+            logger.warn("Options {} and {} can't be used together, only the equipment is exposed",
+                    NeeoConstants.CFG_EXPOSE_ALL, NeeoConstants.CFG_EXPOSE_ALL_EQUIPMENT);
+        }
+
         this.definitions = new NeeoDeviceDefinitions(this);
     }
 
@@ -236,13 +247,27 @@ public class ServiceContext {
     }
 
     /**
-     * Helper method to determine if all things should be exposed by default
+     * Helper method to determine if all things should be exposed by default. This is never the case when all equipment
+     * is exposed, as the same items would then be exposed twice.
      *
      * @return true to expose all things, false otherwise
      */
     public boolean isExposeAllThings() {
-        final Object cfgExposeAll = getComponentContext().getProperties().get(NeeoConstants.CFG_EXPOSE_ALL);
-        return cfgExposeAll == null ? false : Boolean.parseBoolean(cfgExposeAll.toString());
+        return isEnabled(NeeoConstants.CFG_EXPOSE_ALL) && !isExposeAllEquipment();
+    }
+
+    /**
+     * Helper method to determine if all equipment in the semantic model should be exposed by default
+     *
+     * @return true to expose all equipment, false otherwise
+     */
+    public boolean isExposeAllEquipment() {
+        return isEnabled(NeeoConstants.CFG_EXPOSE_ALL_EQUIPMENT);
+    }
+
+    private boolean isEnabled(String parameter) {
+        final Object value = getComponentContext().getProperties().get(parameter);
+        return value != null && Boolean.parseBoolean(value.toString());
     }
 
     /**

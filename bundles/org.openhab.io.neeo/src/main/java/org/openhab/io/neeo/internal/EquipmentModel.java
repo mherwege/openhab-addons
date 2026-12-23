@@ -94,6 +94,23 @@ public class EquipmentModel {
     }
 
     /**
+     * Checks if the equipment is part of another equipment, its points are then also points of that equipment
+     *
+     * @param itemRegistry the item registry
+     * @param equipment the equipment
+     * @return true if it is part of another equipment
+     */
+    public static boolean isPartOfEquipment(ItemRegistry itemRegistry, Item equipment) {
+        for (String groupName : equipment.getGroupNames()) {
+            final Item group = itemRegistry.get(groupName);
+            if (group != null && isEquipment(group)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Gets the points of the equipment, including those of equipment that is part of it. An equipment that isn't a
      * group is a point itself, as it is the item to control.
      *

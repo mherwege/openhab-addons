@@ -427,7 +427,7 @@ public class NeeoDevice {
 
         if (uid.isEquipment()) {
             final Item equipment = EquipmentModel.get(context.getItemRegistry(), uid);
-            return equipment == null ? null : mergeEquipment(equipment);
+            return equipment == null ? null : mergeEquipment(equipment, context.isExposeAllEquipment());
         }
 
         final Thing thing = context.getThingRegistry().get(uid.asThingUID());
@@ -508,13 +508,14 @@ public class NeeoDevice {
 
     /**
      * Merges the given equipment into this device. Stored channels keep their mapping as long as their item is still a
-     * point of the equipment, others are dropped. New points are added unmapped (excluded). Trigger channels are always
-     * kept, as they are added by the user.
+     * point of the equipment, others are dropped. New points are added unmapped (excluded) unless exposeAll is set.
+     * Trigger channels are always kept, as they are added by the user.
      *
      * @param equipment the non-null equipment this device represents
+     * @param exposeAll whether new points should get the suggested capability type instead of being excluded
      * @return the new, merged {@link NeeoDevice}
      */
-    NeeoDevice mergeEquipment(Item equipment) {
+    NeeoDevice mergeEquipment(Item equipment, boolean exposeAll) {
         final Map<Item, String> points = EquipmentModel.getPoints(equipment);
         final Set<String> pointNames = points.keySet().stream().map(Item::getName).collect(Collectors.toSet());
 
@@ -535,7 +536,7 @@ public class NeeoDevice {
 
         for (Entry<Item, String> point : points.entrySet()) {
             if (!knownNames.contains(point.getKey().getName())) {
-                newChannels.addAll(NeeoDeviceChannel.from(point.getKey(), point.getValue(), existingLabels));
+                newChannels.addAll(NeeoDeviceChannel.from(point.getKey(), point.getValue(), exposeAll, existingLabels));
             }
         }
 

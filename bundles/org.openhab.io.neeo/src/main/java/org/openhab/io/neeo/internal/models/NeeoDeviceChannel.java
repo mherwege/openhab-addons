@@ -15,6 +15,7 @@ package org.openhab.io.neeo.internal.models;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
@@ -116,52 +117,57 @@ public class NeeoDeviceChannel {
      */
     public static List<NeeoDeviceChannel> from(Item item, @Nullable Channel channel, @Nullable ChannelType channelType,
             NeeoCapabilityType capabilityType, Set<String> existingLabels) {
-        return from(item, channel, channelType, NeeoUtil.getLabel(item, channelType), capabilityType, existingLabels);
+        return from(item, channel, channelType, NeeoUtil.getLabel(item, channelType), subType -> capabilityType,
+                existingLabels);
     }
 
     /**
-     * Create a list of excluded {@link NeeoDeviceChannel} from the given point of an equipment
+     * Create a list of {@link NeeoDeviceChannel} from the given point of an equipment
      *
      * @param point a non-null point
      * @param equipmentLabel a possibly empty label to put in front of the label of the point
+     * @param expose whether to use the suggested capability type instead of excluding the point
      * @param existingLabels a non-null, possibly empty set of existing labels
      * @return a non-null, possibly empty list of device channels
      */
-    public static List<NeeoDeviceChannel> from(Item point, String equipmentLabel, Set<String> existingLabels) {
+    public static List<NeeoDeviceChannel> from(Item point, String equipmentLabel, boolean expose,
+            Set<String> existingLabels) {
         final String label = EquipmentModel.getLabel(point);
         return from(point, null, null, equipmentLabel.isEmpty() ? label : equipmentLabel + " " + label,
-                NeeoCapabilityType.EXCLUDE, existingLabels);
+                subType -> expose ? EquipmentModel.suggestCapabilityType(point, subType) : NeeoCapabilityType.EXCLUDE,
+                existingLabels);
     }
 
     private static List<NeeoDeviceChannel> from(Item item, @Nullable Channel channel, @Nullable ChannelType channelType,
-            String label, NeeoCapabilityType capabilityType, Set<String> existingLabels) {
+            String label, Function<ItemSubType, NeeoCapabilityType> capabilityTypes, Set<String> existingLabels) {
         if (item.getAcceptedDataTypes().contains(HSBType.class)) {
             return Arrays.asList(
                     new NeeoDeviceChannel(
                             NeeoDeviceChannelKind.get(channel == null ? ChannelKind.STATE : channel.getKind()),
-                            item.getName(), 1, capabilityType, ItemSubType.NONE,
+                            item.getName(), 1, capabilityTypes.apply(ItemSubType.NONE), ItemSubType.NONE,
                             NeeoUtil.getUniqueLabel(existingLabels, label), NeeoUtil.getPattern(item, channelType),
                             NeeoDeviceChannelRange.from(item)),
                     new NeeoDeviceChannel(
                             NeeoDeviceChannelKind.get(channel == null ? ChannelKind.STATE : channel.getKind()),
-                            item.getName(), 1, capabilityType, ItemSubType.HUE,
+                            item.getName(), 1, capabilityTypes.apply(ItemSubType.HUE), ItemSubType.HUE,
                             NeeoUtil.getUniqueLabel(existingLabels, label + " (Hue)"),
                             NeeoUtil.getPattern(item, channelType), NeeoDeviceChannelRange.from(item)),
                     new NeeoDeviceChannel(
                             NeeoDeviceChannelKind.get(channel == null ? ChannelKind.STATE : channel.getKind()),
-                            item.getName(), 1, capabilityType, ItemSubType.SATURATION,
+                            item.getName(), 1, capabilityTypes.apply(ItemSubType.SATURATION), ItemSubType.SATURATION,
                             NeeoUtil.getUniqueLabel(existingLabels, label + " (Saturation)"),
                             NeeoUtil.getPattern(item, channelType), NeeoDeviceChannelRange.from(item)),
                     new NeeoDeviceChannel(
                             NeeoDeviceChannelKind.get(channel == null ? ChannelKind.STATE : channel.getKind()),
-                            item.getName(), 1, capabilityType, ItemSubType.BRIGHTNESS,
+                            item.getName(), 1, capabilityTypes.apply(ItemSubType.BRIGHTNESS), ItemSubType.BRIGHTNESS,
                             NeeoUtil.getUniqueLabel(existingLabels, label + " (Brightness)"),
                             NeeoUtil.getPattern(item, channelType), NeeoDeviceChannelRange.from(item)));
         } else {
             return Arrays.asList(new NeeoDeviceChannel(
                     NeeoDeviceChannelKind.get(channel == null ? ChannelKind.STATE : channel.getKind()), item.getName(),
-                    1, capabilityType, ItemSubType.NONE, NeeoUtil.getUniqueLabel(existingLabels, label),
-                    NeeoUtil.getPattern(item, channelType), NeeoDeviceChannelRange.from(item)));
+                    1, capabilityTypes.apply(ItemSubType.NONE), ItemSubType.NONE,
+                    NeeoUtil.getUniqueLabel(existingLabels, label), NeeoUtil.getPattern(item, channelType),
+                    NeeoDeviceChannelRange.from(item)));
         }
     }
 

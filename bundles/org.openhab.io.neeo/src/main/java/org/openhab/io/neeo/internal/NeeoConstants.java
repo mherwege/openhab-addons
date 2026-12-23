@@ -64,6 +64,7 @@ public class NeeoConstants {
 
     /** The constants used for configuration */
     public static final String CFG_EXPOSE_ALL = "exposeAll";
+    public static final String CFG_EXPOSE_ALL_EQUIPMENT = "exposeAllEquipment";
     public static final String CFG_EXPOSENEEOBINDING = "exposeNeeoBinding";
     public static final String CFG_CHECKSTATUSINTERVAL = "checkStatusInterval";
     public static final String CFG_SEARCHLIMIT = "searchLimit";

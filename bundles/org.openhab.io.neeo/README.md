@@ -28,7 +28,7 @@ If searching for openHAB devices on the NEEO Brain is always returning nothing, 
 1. Read sections IP Address and openHAB Primary Address below.
 1. Make sure the openHAB primary address is set to an address that is reachable from the NEEO Brain (see openHAB Primary Address section below).
 1. Make sure your firewall is not blocking access to the openHAB server.
-1. Your search criteria has included too many openHAB devices (especially if "Expose All" setting has been turned on).
+1. Your search criteria has included too many openHAB devices (especially if "Expose All Equipment" or "Expose All Things" setting has been turned on).
 
 The NEEO brain has an (unknown) size limit to the amount of items that can be returned for a search and you may be going beyond that limit.
 Narrow your search to a specific item to see if you were hitting that search limit.
@@ -125,8 +125,8 @@ Every item with an equipment tag in the semantic model is listed, if it has at l
 
 - The points of equipment that is part of the equipment are included, with the label of that equipment in front. For example, a TV set also has the points of the receiver in it.
 - An equipment that is a single item instead of a group has that item as its only point.
-- All equipment is excluded by default, also with the option `exposeAll`.
-- The name of the device is the label of the equipment. A new label, and added or removed points, are picked up automatically. New points are excluded until you map them. The NEEO labels of the points you already saved don't change.
+- All equipment is excluded by default, unless you use the option `exposeAllEquipment` (see Configuration).
+- The name of the device is the label of the equipment. A new label, and added or removed points, are picked up automatically. New points are excluded until you map them, unless you use the option `exposeAllEquipment`. The NEEO labels of the points you already saved don't change.
 - The name of the item identifies the device. If you rename the item, you need to set up the device again and add it again on the Brain.
 - Points have no trigger channels, but you can add your own trigger to the device.
 
@@ -616,8 +616,15 @@ Alternatively, you can configure the settings in the file `conf/services/neeo.cf
 ```ini
 ############################## openHAB NEEO Integration #############################
 
-# A boolean value describing whether to expose all things/items
-# by default or not.
+# Whether to expose all equipment in the semantic model by default, with the
+# types that follow from the semantic tags and the item types. Equipment that is
+# part of another equipment is not exposed separately.
+# Default is 'false'.
+#exposeAllEquipment=true|false
+
+# Whether to expose all things by default (as accessories).
+# Can't be combined with exposeAllEquipment, if both are true only the equipment
+# is exposed.
 # Default is 'false'.
 #exposeAll=true|false
 

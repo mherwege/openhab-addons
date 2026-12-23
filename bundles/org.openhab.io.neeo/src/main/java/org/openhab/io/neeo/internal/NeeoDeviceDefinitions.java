@@ -64,8 +64,11 @@ public class NeeoDeviceDefinitions {
     /** The openHAB to NEEO converter */
     private final OpenHabToDeviceConverter converter;
 
-    /** Whether the default is to expose all devices (as accessories) */
-    private final boolean exposeAll;
+    /** Whether the default is to expose all things (as accessories) */
+    private final boolean exposeAllThings;
+
+    /** Whether the default is to expose all equipment */
+    private final boolean exposeAllEquipment;
 
     /** Whether the default is to expose all NEEO bindings devices (as accessories) */
     private final boolean exposeNeeoBinding;
@@ -100,7 +103,8 @@ public class NeeoDeviceDefinitions {
         this.driverVersions = new DriverVersions(driverVersionsFile);
         this.converter = new OpenHabToDeviceConverter(context);
 
-        exposeAll = context.isExposeAllThings();
+        exposeAllThings = context.isExposeAllThings();
+        exposeAllEquipment = context.isExposeAllEquipment();
         exposeNeeoBinding = context.isExposeNeeoBinding();
 
         if (file.exists()) {
@@ -205,7 +209,8 @@ public class NeeoDeviceDefinitions {
      */
     public List<NeeoDevice> getExposed() {
         final List<NeeoDevice> devices = new ArrayList<>();
-        for (NeeoDevice device : exposeAll || exposeNeeoBinding ? getAllDevices() : uidToDevice.values()) {
+        final boolean exposeByDefault = exposeAllThings || exposeAllEquipment || exposeNeeoBinding;
+        for (NeeoDevice device : exposeByDefault ? getAllDevices() : uidToDevice.values()) {
             if (device.getExposedChannels().length > 0 && !NeeoDeviceType.EXCLUDE.equals(device.getType())
                     && !device.getType().toString().isEmpty()) {
                 devices.add(device);
@@ -359,12 +364,21 @@ public class NeeoDeviceDefinitions {
         }
         for (NeeoThingUID uid : findThings(brainUid)) {
             // without a stored definition, things are only on the brain when they are exposed by default
-            if ((exposeAll && !uid.isEquipment())
-                    || (exposeNeeoBinding && NeeoConstants.NEEOBINDING_BINDING_ID.equals(uid.getBindingId()))) {
+            if (isExposedByDefault(uid)) {
                 uids.add(uid);
             }
         }
         return uids;
+    }
+
+    private boolean isExposedByDefault(NeeoThingUID uid) {
+        if (uid.isEquipment()) {
+            final Item equipment = EquipmentModel.get(context.getItemRegistry(), uid);
+            return exposeAllEquipment && equipment != null
+                    && !EquipmentModel.isPartOfEquipment(context.getItemRegistry(), equipment);
+        }
+        return exposeAllThings
+                || (exposeNeeoBinding && NeeoConstants.NEEOBINDING_BINDING_ID.equals(uid.getBindingId()));
     }
 
     /**

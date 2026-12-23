@@ -4,9 +4,14 @@
 	xmlns:config-description="https://openhab.org/schemas/config-description/v1.0.0"
 	xsi:schemaLocation="https://openhab.org/schemas/config-description/v1.0.0 https://openhab.org/schemas/config-description-1.0.0.xsd">
 	<config-description uri="io:neeo">
+		<parameter name="exposeAllEquipment" type="boolean" required="false">
+			<label>Expose All Equipment</label>
+			<description>Expose all equipment in the semantic model. Replaces exposing all things.</description>
+			<default>false</default>
+		</parameter>
 		<parameter name="exposeAll" type="boolean" required="false">
-			<label>Expose All</label>
-			<description>Expose all things.</description>
+			<label>Expose All Things</label>
+			<description>Expose all things. Can't be combined with exposing all equipment.</description>
 			<default>false</default>
 		</parameter>
 		<parameter name="exposeNeeoBinding" type="boolean" required="false">
