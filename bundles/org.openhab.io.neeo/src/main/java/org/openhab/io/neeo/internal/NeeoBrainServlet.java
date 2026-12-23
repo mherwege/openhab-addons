@@ -55,7 +55,8 @@ public class NeeoBrainServlet extends AbstractServlet {
     }
 
     /**
-     * Creates the servlet from the context, URL and ID/IpAddress of the brain
+     * Creates the servlet from the context, URL and ID/IpAddress of the brain. The API has to be started when the
+     * servlet is registered, as the brain can then use it at once.
      *
      * @param context the non-null service context
      * @param servletUrl the non-null, non-empty servlet URL
@@ -70,8 +71,6 @@ public class NeeoBrainServlet extends AbstractServlet {
         NeeoUtil.requireNotEmpty(brainId, "brainId cannot be empty");
 
         final NeeoApi api = new NeeoApi(ipAddress, brainId, context, httpClient, httpClientFactory);
-        api.start();
-
         return new NeeoBrainServlet(context, servletUrl, api, httpClient, httpClientFactory);
     }
 

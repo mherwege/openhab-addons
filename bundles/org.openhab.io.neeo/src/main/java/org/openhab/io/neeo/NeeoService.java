@@ -16,15 +16,21 @@ import java.io.IOException;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Hashtable;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Future;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.eclipse.jetty.client.HttpClient;
 import org.openhab.core.addon.AddonInfoRegistry;
+import org.openhab.core.common.ThreadPoolManager;
 import org.openhab.core.config.core.ConfigurableService;
 import org.openhab.core.events.Event;
 import org.openhab.core.events.EventFilter;
@@ -96,6 +102,22 @@ public class NeeoService implements EventSubscriber, NetworkAddressChangeListene
      * The various servlets being used (should be one per brain + the status one)
      */
     private final List<NeeoBrainServlet> servlets = new CopyOnWriteArrayList<>();
+
+    /** How long to wait before trying again to start the servlet of a brain */
+    private static final int RETRY_SECONDS = 10;
+
+    /** The scheduler used to schedule tasks */
+    private final ScheduledExecutorService scheduler = ThreadPoolManager
+            .getScheduledPool(NeeoConstants.THREAD_POOL_NAME);
+
+    /**
+     * The planned attempts to start the servlet of a brain, by servlet URL. Also used as the lock for starting and
+     * stopping these servlets.
+     */
+    private final Map<String, Future<?>> startAttempts = new HashMap<>();
+
+    /** Whether the service is active, access is controlled by the lock on {@link #startAttempts} */
+    private boolean isActive = true;
 
     /** The brain discovery service */
     private final BrainDiscovery discovery;
@@ -195,11 +217,15 @@ public class NeeoService implements EventSubscriber, NetworkAddressChangeListene
         context.getDefinitions().save();
 
         final HttpService service = context.getHttpService();
-        for (NeeoBrainServlet servlet : servlets) {
-            service.unregister(NeeoUtil.getServletUrl(servlet.getBrainStatus().getBrainId()));
-            NeeoUtil.close(servlet);
+        synchronized (startAttempts) {
+            isActive = false;
+            startAttempts.values().forEach(attempt -> attempt.cancel(false));
+            startAttempts.clear();
+            for (NeeoBrainServlet servlet : servlets) {
+                stopServlet(servlet);
+            }
+            servlets.clear();
         }
-        servlets.clear();
 
         // Unregister explicitly instead of relying on the cleanup when the HttpService is released: Pax Web then
         // leaves all but one of the servlets of this bundle mapped in Jetty, so the next activation fails with
@@ -220,13 +246,14 @@ public class NeeoService implements EventSubscriber, NetworkAddressChangeListene
         try {
             service.unregister(alias);
         } catch (IllegalArgumentException e) {
-            // not registered, e.g. because the registration failed during activation
+            // not registered, e.g. because the registration failed
             logger.debug("Alias {} was not registered: {}", alias, e.getMessage());
         }
     }
 
     /**
-     * Called when a brain is discovered. This method will start a new servlet for the brains hostname.
+     * Called when a brain is discovered. This method will start a new servlet for the brains hostname. If that fails,
+     * e.g. because the brain is still starting, another attempt is planned.
      *
      * @param sysInfo the non-null {@link NeeoSystemInfo}
      * @param ipAddress the non-null ip address of the brain
@@ -234,26 +261,58 @@ public class NeeoService implements EventSubscriber, NetworkAddressChangeListene
     private void brainDiscovered(NeeoSystemInfo sysInfo, InetAddress ipAddress) {
         final String servletUrl = NeeoUtil.getServletUrl(sysInfo.getHostname());
 
-        if (getServletByUrl(servletUrl) == null) {
+        synchronized (startAttempts) {
+            final Future<?> attempt = startAttempts.remove(servletUrl);
+            if (attempt != null) {
+                attempt.cancel(false);
+            }
+            if (!isActive) {
+                return;
+            }
+            if (getServletByUrl(servletUrl) != null) {
+                logger.debug("Brain servlet with URL of {} already exists - ignored", servletUrl);
+                return;
+            }
+
             logger.debug("Brain discovered: {} at {} and starting servlet at {}", sysInfo.getHostname(), ipAddress,
                     servletUrl);
             try {
-                final NeeoBrainServlet newServlet = NeeoBrainServlet.create(context, servletUrl, sysInfo.getHostname(),
-                        ipAddress, httpClient, httpClientFactory);
-                servlets.add(newServlet);
-
-                Hashtable<Object, Object> initParams = new Hashtable<>();
-                initParams.put("servlet-name", servletUrl);
-
-                context.getHttpService().registerServlet(servletUrl, newServlet, initParams,
-                        context.getHttpService().createDefaultHttpContext());
+                startServlet(servletUrl, sysInfo, ipAddress);
                 logger.debug("Started NEEO Listener at {}", servletUrl);
-            } catch (NamespaceException | ServletException | IOException e) {
-                logger.error("Error during servlet startup", e);
+            } catch (NamespaceException | ServletException | IOException | RuntimeException e) {
+                if (attempt == null) {
+                    logger.warn("Can't connect to NEEO brain {} yet, trying again every {} seconds: {}",
+                            sysInfo.getHostname(), RETRY_SECONDS, e.getMessage());
+                }
+                logger.debug("Error during servlet startup", e);
+                startAttempts.put(servletUrl, scheduler.schedule(() -> brainDiscovered(sysInfo, ipAddress),
+                        RETRY_SECONDS, TimeUnit.SECONDS));
             }
-        } else {
-            logger.debug("Brain servlet with URL of {} already exists - ignored", servletUrl);
         }
+    }
+
+    private void startServlet(String servletUrl, NeeoSystemInfo sysInfo, InetAddress ipAddress)
+            throws NamespaceException, ServletException, IOException {
+        final NeeoBrainServlet newServlet = NeeoBrainServlet.create(context, servletUrl, sysInfo.getHostname(),
+                ipAddress, httpClient, httpClientFactory);
+
+        final Hashtable<Object, Object> initParams = new Hashtable<>();
+        initParams.put("servlet-name", servletUrl);
+
+        try {
+            context.getHttpService().registerServlet(servletUrl, newServlet, initParams,
+                    context.getHttpService().createDefaultHttpContext());
+        } catch (NamespaceException | ServletException | RuntimeException e) {
+            NeeoUtil.close(newServlet);
+            throw e;
+        }
+        servlets.add(newServlet);
+        newServlet.getBrainApi().start();
+    }
+
+    private void stopServlet(NeeoBrainServlet servlet) {
+        unregisterAlias(context.getHttpService(), NeeoUtil.getServletUrl(servlet.getBrainStatus().getBrainId()));
+        NeeoUtil.close(servlet);
     }
 
     /**
@@ -264,15 +323,20 @@ public class NeeoService implements EventSubscriber, NetworkAddressChangeListene
     private void brainRemoved(NeeoSystemInfo sysInfo) {
         final String servletUrl = NeeoUtil.getServletUrl(sysInfo.getHostname());
 
-        final NeeoBrainServlet servlet = getServletByUrl(servletUrl);
+        synchronized (startAttempts) {
+            final Future<?> attempt = startAttempts.remove(servletUrl);
+            if (attempt != null) {
+                attempt.cancel(false);
+            }
 
-        if (servlet == null) {
-            logger.debug("Tried to remove a servlet for {} but none were found - ignored.", servletUrl);
-        } else {
-            servlets.remove(servlet);
-            context.getHttpService().unregister(NeeoUtil.getServletUrl(servlet.getBrainStatus().getBrainId()));
-            NeeoUtil.close(servlet);
-            logger.debug("Servlet at {} was successfully removed", servletUrl);
+            final NeeoBrainServlet servlet = getServletByUrl(servletUrl);
+            if (servlet == null) {
+                logger.debug("Tried to remove a servlet for {} but none were found - ignored.", servletUrl);
+            } else {
+                servlets.remove(servlet);
+                stopServlet(servlet);
+                logger.debug("Servlet at {} was successfully removed", servletUrl);
+            }
         }
     }
 

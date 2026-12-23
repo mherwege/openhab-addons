@@ -24,11 +24,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Optional;
+import java.util.TreeMap;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
-import java.util.stream.Collectors;
 
 import javax.jmdns.ServiceEvent;
 import javax.jmdns.ServiceInfo;
@@ -47,7 +47,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 
 /**
  * An implementations of {@link BrainDiscovery} that will discovery brains from the MDNS/Zeroconf/Bonjour service
@@ -66,6 +68,21 @@ public class MdnsBrainDiscovery extends AbstractBrainDiscovery {
 
     /** The set of {@link NeeoSystemInfo} that has been discovered */
     private final Map<NeeoSystemInfo, InetAddress> systems = new HashMap<>();
+
+    /**
+     * The saved brains that were not found yet: the IP address by hostname, or by IP address if the name isn't known.
+     * Access is controlled by {@link #systemsLock}.
+     */
+    private final Map<String, String> missing = new HashMap<>();
+
+    /** Whether the {@link #file} was read, access is controlled by {@link #systemsLock} */
+    private boolean isRestored;
+
+    /** Whether discovery was stopped */
+    private volatile boolean isClosed;
+
+    /** How long to wait before looking again for a saved brain that doesn't answer */
+    private static final int RETRY_SECONDS = 60;
 
     /** The MDNS listener used. */
     private final ServiceListener mdnsListener = new ServiceListener() {
@@ -102,7 +119,7 @@ public class MdnsBrainDiscovery extends AbstractBrainDiscovery {
     private final Gson gson = new Gson();
 
     /** The file we store definitions in */
-    private final File file = new File(NeeoConstants.FILENAME_DISCOVEREDBRAINS);
+    private final File file;
 
     private final HttpClient httpClient;
 
@@ -112,6 +129,11 @@ public class MdnsBrainDiscovery extends AbstractBrainDiscovery {
      * @param context the non-null service context
      */
     public MdnsBrainDiscovery(ServiceContext context, HttpClient httpClient) {
+        this(context, httpClient, new File(NeeoConstants.FILENAME_DISCOVEREDBRAINS));
+    }
+
+    MdnsBrainDiscovery(ServiceContext context, HttpClient httpClient, File file) {
+        this.file = file;
         this.context = context;
         this.httpClient = httpClient;
     }
@@ -130,32 +152,84 @@ public class MdnsBrainDiscovery extends AbstractBrainDiscovery {
         context.getMdnsClient().addServiceListener(NeeoConstants.NEEO_MDNS_TYPE, mdnsListener);
 
         scheduler.execute(() -> {
-            if (file.exists()) {
-                try {
-                    logger.debug("Reading contents of {}", file.getAbsolutePath());
-                    final byte[] contents = Files.readAllBytes(file.toPath());
-                    final String json = new String(contents, StandardCharsets.UTF_8);
-                    final String[] ipAddresses = gson.fromJson(json, String[].class);
-                    if (ipAddresses != null) {
-                        logger.debug("Restoring discovery from {}: {}", file.getAbsolutePath(),
-                                String.join(",", ipAddresses));
-                        for (String ipAddress : ipAddresses) {
-                            if (!ipAddress.isBlank()) {
-                                addDiscovered(ipAddress, false);
-                            }
-                        }
-                    }
-                } catch (JsonParseException | UnsupportedOperationException e) {
-                    logger.debug("JsonParseException reading {}: {}", file.toPath(), e.getMessage(), e);
-                } catch (IOException e) {
-                    logger.debug("IOException reading {}: {}", file.toPath(), e.getMessage(), e);
-                }
-            }
+            restore();
 
             for (ServiceInfo info : context.getMdnsClient().list(NeeoConstants.NEEO_MDNS_TYPE)) {
                 considerService(info);
             }
         });
+    }
+
+    /**
+     * Looks for the brains saved in the {@link #file}
+     */
+    void restore() {
+        final Map<String, String> brains = read();
+        systemsLock.lock();
+        try {
+            missing.putAll(brains);
+            isRestored = true;
+        } finally {
+            systemsLock.unlock();
+        }
+        findMissing();
+    }
+
+    private Map<String, String> read() {
+        final Map<String, String> brains = new HashMap<>();
+        if (!file.exists()) {
+            return brains;
+        }
+        logger.debug("Reading contents of {}", file.getAbsolutePath());
+        try {
+            final JsonElement root = JsonParser.parseString(Files.readString(file.toPath()));
+            if (root.isJsonArray()) {
+                // written by a previous version, without the names
+                root.getAsJsonArray().forEach(e -> brains.put(e.getAsString(), e.getAsString()));
+            } else if (root.isJsonObject()) {
+                root.getAsJsonObject().entrySet().forEach(e -> brains.put(e.getKey(), e.getValue().getAsString()));
+            }
+        } catch (IOException | JsonParseException | IllegalStateException | UnsupportedOperationException e) {
+            logger.warn("Can't read the saved NEEO brains: {}", e.getMessage());
+            logger.debug("Exception reading {}", file.toPath(), e);
+        }
+        brains.values().removeIf(String::isBlank);
+        logger.debug("Restoring discovery from {}: {}", file.getAbsolutePath(), brains);
+        return brains;
+    }
+
+    /**
+     * Looks for the saved brains that were not found yet, and plans another attempt for those that don't answer
+     */
+    private void findMissing() {
+        for (String ipAddress : getMissing()) {
+            if (isClosed) {
+                return;
+            }
+            addDiscovered(ipAddress, false);
+        }
+        if (!isClosed && !getMissing().isEmpty()) {
+            scheduler.schedule(this::findMissing, RETRY_SECONDS, TimeUnit.SECONDS);
+        }
+    }
+
+    private List<String> getMissing() {
+        systemsLock.lock();
+        try {
+            return List.copyOf(missing.values());
+        } finally {
+            systemsLock.unlock();
+        }
+    }
+
+    /**
+     * Adds a brain that was found. Please note that this method ASSUMES that it is called under a lock on
+     * {@link #systemsLock}
+     */
+    private void addSystem(NeeoSystemInfo sysInfo, InetAddress ipAddress) {
+        systems.put(sysInfo, ipAddress);
+        missing.remove(sysInfo.getHostname());
+        missing.values().remove(ipAddress.getHostAddress());
     }
 
     @Override
@@ -232,6 +306,10 @@ public class MdnsBrainDiscovery extends AbstractBrainDiscovery {
             throw new IllegalArgumentException("attempts cannot be below 1: " + attempts);
         }
 
+        if (isClosed) {
+            return;
+        }
+
         final Entry<String, InetAddress> brainInfo = getNeeoBrainInfo(info);
         if (brainInfo == null) {
             logger.debug("BrainInfo null (ignoring): {}", info);
@@ -264,12 +342,12 @@ public class MdnsBrainDiscovery extends AbstractBrainDiscovery {
             final InetAddress oldAddr = systems.get(sysInfo);
             final InetAddress newAddr = brainInfo.getValue();
             if (oldAddr == null) {
-                systems.put(sysInfo, newAddr);
+                addSystem(sysInfo, newAddr);
                 fireDiscovered(sysInfo, newAddr);
                 save();
             } else if (!oldAddr.equals(newAddr)) {
                 fireRemoved(sysInfo);
-                systems.put(sysInfo, newAddr);
+                addSystem(sysInfo, newAddr);
                 fireUpdated(sysInfo, oldAddr, newAddr);
                 save();
             } else {
@@ -304,7 +382,7 @@ public class MdnsBrainDiscovery extends AbstractBrainDiscovery {
             try {
                 final InetAddress oldAddr = systems.get(sysInfo);
 
-                systems.put(sysInfo, addr);
+                addSystem(sysInfo, addr);
 
                 if (oldAddr == null) {
                     fireDiscovered(sysInfo, addr);
@@ -383,6 +461,9 @@ public class MdnsBrainDiscovery extends AbstractBrainDiscovery {
      * that this method ASSUMES that it is called under a lock on {@link #systemsLock}
      */
     private void save() {
+        if (!isRestored) {
+            return; // don't overwrite the file before it is read
+        }
         try {
             // ensure full path exists
             final File directory = file.getParentFile();
@@ -390,12 +471,13 @@ public class MdnsBrainDiscovery extends AbstractBrainDiscovery {
                 directory.mkdirs();
             }
 
-            final List<String> ipAddresses = systems.values().stream().map(e -> e.getHostAddress())
-                    .collect(Collectors.toList());
+            // also those that don't answer now
+            final Map<String, String> brains = new TreeMap<>(missing);
+            systems.forEach((sysInfo, ipAddress) -> brains.put(sysInfo.getHostname(), ipAddress.getHostAddress()));
 
-            logger.debug("Saving brain's discovered to {}: {}", file.toPath(), String.join(",", ipAddresses));
+            logger.debug("Saving brain's discovered to {}: {}", file.toPath(), brains);
 
-            final String json = gson.toJson(ipAddresses);
+            final String json = gson.toJson(brains);
             final byte[] contents = json.getBytes(StandardCharsets.UTF_8);
             Files.write(file.toPath(), contents);
         } catch (IOException e) {
@@ -432,11 +514,13 @@ public class MdnsBrainDiscovery extends AbstractBrainDiscovery {
 
     @Override
     public void close() {
+        isClosed = true;
         context.getMdnsClient().removeServiceListener(NeeoConstants.NEEO_MDNS_TYPE, mdnsListener);
         systemsLock.lock();
         try {
             save();
             systems.clear();
+            missing.clear();
         } finally {
             systemsLock.unlock();
         }

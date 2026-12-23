@@ -23,6 +23,7 @@ import java.net.URISyntaxException;
 import java.net.URL;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.Objects;
 import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -220,16 +221,15 @@ public class NeeoApi implements AutoCloseable {
         try (HttpRequest req = new HttpRequest(httpClient)) {
             final HttpResponse res = req.sendGetCommand(sysInfo);
             if (res.getHttpCode() == HttpStatus.OK_200) {
-                final NeeoSystemInfo systemInfo;
                 try {
-                    systemInfo = GSON.fromJson(res.getContent(), NeeoSystemInfo.class);
+                    final JsonElement json = JsonParser.parseString(res.getContent());
+                    if (json.isJsonObject() && json.getAsJsonObject().has("hostname")) {
+                        return Objects.requireNonNull(GSON.fromJson(json, NeeoSystemInfo.class));
+                    }
                 } catch (JsonParseException e) {
                     throw new IOException("Not a valid answer from a brain: " + e.getMessage(), e);
                 }
-                if (systemInfo == null) {
-                    throw new IOException("Empty answer from the brain");
-                }
-                return systemInfo;
+                throw new IOException("Not a valid answer from a brain");
             } else {
                 throw res.createException();
             }

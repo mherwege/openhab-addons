@@ -12,15 +12,20 @@
  */
 package org.openhab.io.neeo.internal.discovery;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.concurrent.TimeoutException;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jetty.client.HttpClient;
 import org.eclipse.jetty.client.Request;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.openhab.core.io.transport.mdns.MDNSClient;
 import org.openhab.io.neeo.internal.ServiceContext;
 
 /**
@@ -47,5 +52,27 @@ class MdnsBrainDiscoveryTest {
         verify(httpClient).newRequest(systemInfoUrl);
         verify(request).followRedirects(false);
         verify(request).send();
+    }
+
+    @Test
+    void savedBrainIsKeptWhenItDoesNotAnswer(@TempDir Path tempDir) throws Exception {
+        Request request = mock(Request.class);
+        when(request.send()).thenThrow(new TimeoutException());
+        when(httpClient.newRequest(anyString())).thenReturn(request);
+        when(context.getMdnsClient()).thenReturn(mock(MDNSClient.class));
+        Path file = tempDir.resolve("discoveredbrains.json");
+
+        // the format of previous versions
+        Files.writeString(file, "[\"192.0.2.11\"]");
+        MdnsBrainDiscovery restored = new MdnsBrainDiscovery(context, httpClient, file.toFile());
+        restored.restore();
+        restored.close();
+        assertEquals("{\"192.0.2.11\":\"192.0.2.11\"}", Files.readString(file));
+
+        Files.writeString(file, "{\"NEEO-abcdef\":\"192.0.2.12\"}");
+        restored = new MdnsBrainDiscovery(context, httpClient, file.toFile());
+        // stopped before the file was read
+        restored.close();
+        assertEquals("{\"NEEO-abcdef\":\"192.0.2.12\"}", Files.readString(file));
     }
 }
