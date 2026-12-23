@@ -153,11 +153,11 @@ class ChannelUtils {
                 channels.add(ChannelBuilder
                         .create(UidUtils.createChannelUID(thingUid, NeeoConstants.ROOM_GROUP_RECIPE_ID,
                                 NeeoConstants.ROOM_CHANNEL_TYPE, key), "String")
-                        .withLabel(enabledLabel).withType(NeeoConstants.ROOM_RECIPE_TYPE_UID).build());
+                        .withLabel(typeLabel).withType(NeeoConstants.ROOM_RECIPE_TYPE_UID).build());
                 channels.add(ChannelBuilder
                         .create(UidUtils.createChannelUID(thingUid, NeeoConstants.ROOM_GROUP_RECIPE_ID,
                                 NeeoConstants.ROOM_CHANNEL_ENABLED, key), "Switch")
-                        .withLabel(typeLabel).withType(NeeoConstants.ROOM_RECIPE_ENABLED_UID).build());
+                        .withLabel(enabledLabel).withType(NeeoConstants.ROOM_RECIPE_ENABLED_UID).build());
                 channels.add(ChannelBuilder
                         .create(UidUtils.createChannelUID(thingUid, NeeoConstants.ROOM_GROUP_RECIPE_ID,
                                 NeeoConstants.ROOM_CHANNEL_STATUS, key), "Switch")
