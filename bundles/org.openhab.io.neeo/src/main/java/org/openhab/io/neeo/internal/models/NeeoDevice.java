@@ -435,9 +435,9 @@ public class NeeoDevice {
 
     /**
      * Merges the given {@link Thing} into this device. Stored channels keep their mapping as long as their item is
-     * still linked to a channel of the thing (or, for trigger channels, the trigger channel still exists). Items
-     * newly linked to the thing, and new trigger channels, are added unmapped (excluded) unless exposeAll is set.
-     * Channels whose item was unlinked or deleted, or whose trigger channel was removed, are dropped.
+     * still linked to a channel of the thing, others are dropped. Stored trigger channels are always kept, as the user
+     * can add trigger channels that don't exist in the thing. Items newly linked to the thing, and new trigger
+     * channels, are added unmapped (excluded) unless exposeAll is set.
      *
      * @param thing the non-null thing this device represents
      * @param channelTypeRegistry the non-null channel type registry
@@ -466,10 +466,7 @@ public class NeeoDevice {
 
         // Keep stored channels (and their mapping) that still exist, drop the others
         for (NeeoDeviceChannel c : channels) {
-            final boolean exists = c.getKind() == NeeoDeviceChannelKind.TRIGGER
-                    ? triggerChannels.containsKey(c.getItemName())
-                    : linkedItems.containsKey(c.getItemName());
-            if (exists) {
+            if (c.getKind() == NeeoDeviceChannelKind.TRIGGER || linkedItems.containsKey(c.getItemName())) {
                 knownNames.add(c.getItemName());
                 newChannels.add(c);
                 existingLabels.add(c.getLabel());

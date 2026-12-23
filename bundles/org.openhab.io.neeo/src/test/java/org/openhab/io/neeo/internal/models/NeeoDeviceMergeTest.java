@@ -193,11 +193,12 @@ public class NeeoDeviceMergeTest {
 
         final NeeoDevice merged = device.merge(thing(), channelTypeRegistry, linkRegistry, false);
 
-        assertEquals(2, merged.getChannels().size());
+        assertEquals(3, merged.getChannels().size());
         final NeeoDeviceChannel kept = find(merged, "button-a", 1);
         assertNotNull(kept);
         assertEquals(NeeoCapabilityType.BUTTON, kept.getType());
-        assertNull(find(merged, "button-b", 1));
+        // not a channel of the thing, so added by the user
+        assertNotNull(find(merged, "button-b", 1));
         final NeeoDeviceChannel added = find(merged, "button-c", 1);
         assertNotNull(added);
         assertEquals(NeeoCapabilityType.EXCLUDE, added.getType());
