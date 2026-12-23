@@ -48,6 +48,10 @@ import com.google.gson.JsonSerializer;
 @NonNullByDefault
 public class NeeoBrainDeviceSerializer implements JsonSerializer<NeeoDevice> {
 
+    /** The sizes of an image */
+    private static final String IMAGE_SMALL = "small";
+    private static final String IMAGE_LARGE = "large";
+
     /** The logger */
     private final Logger logger = LoggerFactory.getLogger(NeeoBrainDeviceSerializer.class);
 
@@ -188,7 +192,9 @@ public class NeeoBrainDeviceSerializer implements JsonSerializer<NeeoDevice> {
                 }
             } else if (capabilityType == NeeoCapabilityType.IMAGEURL) {
                 final String value = channel.getValue();
-                final String size = (value == null || value.isEmpty() ? "large" : value.trim()).toLowerCase();
+                // only these are valid, the value can still be the format the channel had as a text label
+                final String size = value != null && IMAGE_SMALL.equalsIgnoreCase(value.trim()) ? IMAGE_SMALL
+                        : IMAGE_LARGE;
 
                 final JsonObject jo = createBase(uniqueItemName, channel.getLabel(), capabilityType.toString(),
                         compPath + "/image/actor", "sensor", new JsonPrimitive(sensorItemName));

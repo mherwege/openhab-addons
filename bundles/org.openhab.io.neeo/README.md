@@ -360,6 +360,7 @@ Similar to the "Button" type, please review the NEEO SDK documentation.
 1. Slider - this will create a virtual slider that will send the associated value to the item.
 The value sent will always be between 0 and 100.
 1. ImageURL - this will create an image on the remote from the toString() of the item value (assuming it is a URL to an image).
+The size is `small` (as high as a button) or `large` (the full width, the default).
 1. Sensor - this will create a sensor (non-visual) that can be used in recipes on the brain.
 1. Power - this will create a power state sensor on the brain that can be used to stop/start the device.
 NOTE: you MUST also assign a POWER OFF/POWER ON for this to work.

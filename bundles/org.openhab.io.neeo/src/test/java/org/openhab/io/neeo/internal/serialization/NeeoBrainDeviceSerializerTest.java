@@ -173,4 +173,21 @@ public class NeeoBrainDeviceSerializerTest {
         final JsonObject capability = json.getAsJsonArray("capabilities").get(0).getAsJsonObject();
         assertEquals(new NeeoThingUID(THING_UID), requestPathInfo(capability.get("path").getAsString()).getThingUid());
     }
+
+    private String imageSize(@Nullable String value) {
+        final NeeoDevice device = new NeeoDevice(new NeeoThingUID(THING_UID), 1, NeeoDeviceType.parse("MEDIAPLAYER"),
+                "openHAB", "Player",
+                List.of(channel(NeeoDeviceChannelKind.ITEM, "Cover", NeeoCapabilityType.IMAGEURL, "Cover", value)),
+                null, null, null, null);
+        return gson.toJsonTree(device).getAsJsonObject().getAsJsonArray("capabilities").get(0).getAsJsonObject()
+                .get("size").getAsString();
+    }
+
+    @Test
+    public void imageSizeIsAlwaysValid() {
+        assertEquals("small", imageSize("Small"));
+        assertEquals("large", imageSize("large"));
+        assertEquals("large", imageSize(null));
+        assertEquals("large", imageSize("%s"));
+    }
 }
