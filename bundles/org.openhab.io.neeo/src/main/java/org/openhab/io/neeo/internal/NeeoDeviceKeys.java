@@ -15,6 +15,7 @@ package org.openhab.io.neeo.internal;
 import java.io.IOException;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
@@ -84,25 +85,34 @@ public class NeeoDeviceKeys {
                 throw resp.createException();
             }
 
-            uidToKey.clear();
-
             final JsonObject root = JsonParser.parseString(resp.getContent()).getAsJsonObject();
-            for (Map.Entry<String, JsonElement> room : root.getAsJsonObject("rooms").entrySet()) {
-                final JsonObject roomObj = (JsonObject) room.getValue();
-                for (Map.Entry<String, JsonElement> dev : roomObj.getAsJsonObject("devices").entrySet()) {
-                    final JsonObject devObj = (JsonObject) dev.getValue();
-                    final String key = devObj.get("key").getAsString();
+            uidToKey.clear();
+            for (JsonObject room : getChildren(root, "rooms")) {
+                for (JsonObject device : getChildren(room, "devices")) {
+                    final JsonElement key = device.get("key");
+                    final JsonObject details = device.getAsJsonObject("details");
+                    final JsonElement adapterName = details == null ? null : details.get("adapterName");
+                    if (key == null || adapterName == null) {
+                        logger.debug("Ignoring device without key or adapter name: {}", device);
+                        continue;
+                    }
 
-                    final JsonObject det = devObj.getAsJsonObject("details");
-                    final String adapterName = det.get("adapterName").getAsString();
-
-                    final NeeoThingUID thingUID = context.getDefinitions().getUid(adapterName);
+                    final NeeoThingUID thingUID = context.getDefinitions().getUid(adapterName.getAsString());
                     if (thingUID != null) {
-                        put(thingUID, key);
+                        put(thingUID, key.getAsString());
                     }
                 }
             }
         }
+    }
+
+    /**
+     * Gets the children of a part of the brain's project, which has them by key instead of in an array
+     */
+    static List<JsonObject> getChildren(JsonObject parent, String name) {
+        final JsonObject children = parent.getAsJsonObject(name);
+        return children == null ? List.of()
+                : children.entrySet().stream().map(entry -> entry.getValue().getAsJsonObject()).toList();
     }
 
     /**

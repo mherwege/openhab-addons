@@ -23,8 +23,6 @@ import java.net.URISyntaxException;
 import java.net.URL;
 import java.util.ArrayDeque;
 import java.util.Deque;
-import java.util.Map;
-import java.util.Objects;
 import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -124,6 +122,10 @@ public class NeeoApi implements AutoCloseable {
 
     /** The {@link HttpRequest} used for making requests */
     private final AtomicReference<HttpRequest> request;
+
+    /** Set when closed, no connection may be attempted after that */
+    private volatile boolean isClosed;
+
     /** Whether the brain is currently connected */
     private final AtomicBoolean connected = new AtomicBoolean(false);
 
@@ -159,11 +161,11 @@ public class NeeoApi implements AutoCloseable {
             }
 
             final JsonObject root = JsonParser.parseString(resp.getContent()).getAsJsonObject();
-            for (Map.Entry<String, JsonElement> room : root.getAsJsonObject("rooms").entrySet()) {
-                final JsonObject roomObj = (JsonObject) room.getValue();
-
-                if (roomObj.get("hasController").getAsBoolean()) {
-                    name = roomObj.get("name").getAsString();
+            for (JsonObject room : NeeoDeviceKeys.getChildren(root, "rooms")) {
+                final JsonElement hasController = room.get("hasController");
+                final JsonElement roomName = room.get("name");
+                if (hasController != null && hasController.getAsBoolean() && roomName != null) {
+                    name = roomName.getAsString();
                     break;
                 }
             }
@@ -218,7 +220,16 @@ public class NeeoApi implements AutoCloseable {
         try (HttpRequest req = new HttpRequest(httpClient)) {
             final HttpResponse res = req.sendGetCommand(sysInfo);
             if (res.getHttpCode() == HttpStatus.OK_200) {
-                return Objects.requireNonNull(GSON.fromJson(res.getContent(), NeeoSystemInfo.class));
+                final NeeoSystemInfo systemInfo;
+                try {
+                    systemInfo = GSON.fromJson(res.getContent(), NeeoSystemInfo.class);
+                } catch (JsonParseException e) {
+                    throw new IOException("Not a valid answer from a brain: " + e.getMessage(), e);
+                }
+                if (systemInfo == null) {
+                    throw new IOException("Empty answer from the brain");
+                }
+                return systemInfo;
             } else {
                 throw res.createException();
             }
@@ -364,6 +375,9 @@ public class NeeoApi implements AutoCloseable {
         NeeoUtil.cancel(connect.getAndSet(scheduler.schedule(() -> {
             connect();
         }, scheduledTimeInSeconds, TimeUnit.SECONDS)));
+        if (isClosed) {
+            NeeoUtil.cancel(connect.getAndSet(null));
+        }
     }
 
     /**
@@ -476,7 +490,7 @@ public class NeeoApi implements AutoCloseable {
     /**
      * Attempts to connect to the brain by first registering our API ({@link #registerApi()} and then refreshes our
      * device keys found on the brain.
-     * Any IOException will be caught and another attempt will be scheduled
+     * Any IOException or unexpected answer will be caught and another attempt will be scheduled
      */
     private void connect() {
         logger.debug("Starting connect for {} at {}", brainId, brainIpAddress);
@@ -497,7 +511,11 @@ public class NeeoApi implements AutoCloseable {
 
             NeeoUtil.checkInterrupt();
             scheduleCheckStatus();
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
+            if (Thread.currentThread().isInterrupted()) {
+                logger.debug("Connect was interrupted: {}", e.getMessage());
+                return;
+            }
             logger.debug("Connection failed {} at {} (scheduling another connect): {} ", brainId, brainIpAddress,
                     e.getMessage(), e);
             scheduleConnect();
@@ -582,7 +600,7 @@ public class NeeoApi implements AutoCloseable {
 
     private synchronized void returnHttpClient(HttpClient httpClient) {
         int stackSize = httpClientStack.size();
-        if (stackSize <= NeeoConstants.HTTPCLIENT_POOL_SIZE) {
+        if (!isClosed && stackSize <= NeeoConstants.HTTPCLIENT_POOL_SIZE) {
             logger.debug("getHttpClient returned a client for brain {} depth {}", brainId, stackSize);
             httpClientStack.push(httpClient);
         } else {
@@ -701,6 +719,8 @@ public class NeeoApi implements AutoCloseable {
      */
     @Override
     public void close() {
+        isClosed = true;
+
         // kill our threads
         NeeoUtil.cancel(checkStatus.getAndSet(null));
         NeeoUtil.cancel(connect.getAndSet(null));

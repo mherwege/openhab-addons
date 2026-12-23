@@ -67,7 +67,11 @@ public class HttpRequest implements AutoCloseable {
         } catch (IllegalStateException e) {
             String message = e.getMessage();
             return new HttpResponse(HttpStatus.SERVICE_UNAVAILABLE_503, message != null ? message : "");
-        } catch (InterruptedException | TimeoutException | ExecutionException e) {
+        } catch (InterruptedException e) {
+            // let the caller know, it must not try again
+            Thread.currentThread().interrupt();
+            return new HttpResponse(HttpStatus.SERVICE_UNAVAILABLE_503, "Interrupted");
+        } catch (TimeoutException | ExecutionException e) {
             logger.debug("An exception occurred while invoking a HTTP request: '{}'", e.getMessage());
             String message = e.getMessage();
             return new HttpResponse(HttpStatus.SERVICE_UNAVAILABLE_503, message != null ? message : "");
@@ -96,7 +100,11 @@ public class HttpRequest implements AutoCloseable {
         } catch (IllegalStateException e) {
             String message = e.getMessage();
             return new HttpResponse(HttpStatus.SERVICE_UNAVAILABLE_503, message != null ? message : "");
-        } catch (InterruptedException | TimeoutException | ExecutionException e) {
+        } catch (InterruptedException e) {
+            // let the caller know, it must not try again
+            Thread.currentThread().interrupt();
+            return new HttpResponse(HttpStatus.SERVICE_UNAVAILABLE_503, "Interrupted");
+        } catch (TimeoutException | ExecutionException e) {
             logger.debug("An exception occurred while invoking a HTTP request: '{}'", e.getMessage());
             String message = e.getMessage();
             return new HttpResponse(HttpStatus.SERVICE_UNAVAILABLE_503, message != null ? message : "");
