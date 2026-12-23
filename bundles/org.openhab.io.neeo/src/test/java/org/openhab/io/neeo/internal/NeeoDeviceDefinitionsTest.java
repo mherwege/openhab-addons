@@ -15,6 +15,8 @@ package org.openhab.io.neeo.internal;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +32,8 @@ import org.openhab.core.thing.ThingUID;
 import org.openhab.io.neeo.internal.models.NeeoDevice;
 import org.openhab.io.neeo.internal.models.NeeoDeviceType;
 import org.openhab.io.neeo.internal.models.NeeoThingUID;
+
+import com.google.gson.JsonParser;
 
 /**
  * Tests finding the device for an adapter name received from the brain, which cuts off long names
@@ -77,6 +81,31 @@ public class NeeoDeviceDefinitionsTest {
         final Thing thing = mock(Thing.class);
         when(thing.getUID()).thenReturn(new ThingUID(uid));
         things.add(thing);
+    }
+
+    @Test
+    public void oneInvalidDefinitionDoesNotLoseTheOthers() throws IOException {
+        definitions("mqtt:topic:tv", LONG_UID);
+        final Path file = tempDir.resolve("neeodefinitions.json");
+        final String content = Files.readString(file);
+        final String invalid = content.replace(LONG_UID, "not a uid");
+        Files.writeString(file, invalid);
+
+        final NeeoDeviceDefinitions definitions = definitions();
+        assertNotNull(definitions.getDevice(new NeeoThingUID("mqtt:topic:tv")));
+        definitions.save();
+
+        assertEquals(invalid, Files.readString(tempDir.resolve("neeodefinitions.json.invalid")));
+        assertEquals(1, JsonParser.parseString(Files.readString(file)).getAsJsonArray().size());
+    }
+
+    @Test
+    public void incompleteFileIsKept() throws IOException {
+        final Path file = tempDir.resolve("neeodefinitions.json");
+        Files.writeString(file, "[{\"uid\": \"mqtt:to");
+        definitions().save();
+
+        assertEquals("[{\"uid\": \"mqtt:to", Files.readString(tempDir.resolve("neeodefinitions.json.invalid")));
     }
 
     @Test

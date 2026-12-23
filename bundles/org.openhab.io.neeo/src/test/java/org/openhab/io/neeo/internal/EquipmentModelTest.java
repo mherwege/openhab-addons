@@ -218,16 +218,22 @@ public class EquipmentModelTest {
     }
 
     @Test
-    public void definitionIsKeptWhileTheItemExists() {
+    public void definitionIsKeptWhenTheEquipmentIsMissing() {
         definitions().put(stored(channel(NeeoDeviceChannelKind.ITEM, "TV_Power", "Power")));
-        when(itemRegistry.get("TV")).thenReturn(new GroupItem("TV"));
 
-        final NeeoDeviceDefinitions withoutTag = definitions();
-        assertNull(find(withoutTag));
-        withoutTag.save();
+        when(itemRegistry.get("TV")).thenReturn(new GroupItem("TV"));
+        assertNotUsed(definitions()); // no equipment tag
+        when(itemRegistry.get("TV")).thenReturn(null);
+        assertNotUsed(definitions()); // no item
 
         when(itemRegistry.get("TV")).thenReturn(tv);
         assertEquals("TV", device(definitions()).getType().toString());
+    }
+
+    private static void assertNotUsed(NeeoDeviceDefinitions definitions) {
+        assertNull(find(definitions));
+        assertTrue(definitions.getExposed().isEmpty());
+        definitions.save();
     }
 
     @Test

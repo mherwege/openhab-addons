@@ -541,6 +541,8 @@ As brains are discovered, manually added, or removed, this file will be updated.
 
 The file `neeodefinitions.json` contains the device mappings defined on the Devices tab.
 As definitions are saved, this file will be updated.
+The mapping of a thing or equipment that no longer exists is kept, so it is used again when the thing or equipment comes back.
+If a mapping can't be read, it is ignored, and a copy of the original file is made with the extension `.invalid`.
 
 The file `driverversions.json` contains the highest driver version used for each device.
 The brain only picks up changes to a device when its driver version increases, so the version is kept when a device mapping is deleted.

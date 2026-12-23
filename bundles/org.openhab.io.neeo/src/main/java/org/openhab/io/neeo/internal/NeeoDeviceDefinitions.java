@@ -16,6 +16,8 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -38,7 +40,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
 
 /**
  * This class manages device definitions. Device definitions map openHAB things/channels to NEEO device/capabilities.
@@ -108,36 +113,66 @@ public class NeeoDeviceDefinitions {
         exposeNeeoBinding = context.isExposeNeeoBinding();
 
         if (file.exists()) {
-            try {
-                logger.debug("Reading contents of {}", file.getAbsolutePath());
-                final byte[] contents = Files.readAllBytes(file.toPath());
-                final String json = new String(contents, StandardCharsets.UTF_8);
-
-                // devices can be null on an empty file regardless if Eclipse doesn't think so
-                final NeeoDevice[] devices = gson.fromJson(json, NeeoDevice[].class);
-                if (devices != null) {
-                    boolean versionsChanged = false;
-                    for (NeeoDevice device : devices) {
-                        // merge to get the latest
-                        uidToDevice.put(device.getUid(), device);
-                        versionsChanged |= driverVersions.observe(device);
-                    }
-                    if (versionsChanged) {
-                        driverVersions.save();
-                    }
-                }
-            } catch (JsonParseException | UnsupportedOperationException e) {
-                logger.debug("JsonParseException reading {}: {}", file.toPath(), e.getMessage(), e);
-            } catch (IOException e) {
-                logger.debug("IOException reading {}: {}", file.toPath(), e.getMessage(), e);
-            }
+            read();
         }
     }
 
     /**
-     * Saves the current definitions to the {@link #file}. Any {@link IOException} will be logged and ignored.
+     * Reads the definitions from the {@link #file}. A definition that can't be read is skipped, a copy of the file is
+     * then made because it will be overwritten.
      */
-    public void save() {
+    private void read() {
+        logger.debug("Reading contents of {}", file.getAbsolutePath());
+        final JsonElement root;
+        try {
+            root = JsonParser.parseString(Files.readString(file.toPath()));
+        } catch (JsonParseException | IOException e) {
+            logger.warn("Can't read the NEEO device definitions: {}", e.getMessage());
+            logger.debug("Exception reading {}", file.toPath(), e);
+            makeCopy();
+            return;
+        }
+
+        boolean versionsChanged = false;
+        boolean isComplete = root.isJsonArray() || root.isJsonNull();
+        for (JsonElement element : root.isJsonArray() ? root.getAsJsonArray() : new JsonArray()) {
+            try {
+                // device can be null regardless if Eclipse doesn't think so
+                final NeeoDevice device = gson.fromJson(element, NeeoDevice.class);
+                if (device != null) {
+                    uidToDevice.put(device.getUid(), device);
+                    versionsChanged |= driverVersions.observe(device);
+                }
+            } catch (JsonParseException | IllegalArgumentException | IllegalStateException | ClassCastException
+                    | UnsupportedOperationException e) {
+                logger.warn("Ignoring a NEEO device definition that can't be read: {}", e.getMessage());
+                logger.debug("Invalid definition: {}", element, e);
+                isComplete = false;
+            }
+        }
+        if (!isComplete) {
+            makeCopy();
+        }
+        if (versionsChanged) {
+            driverVersions.save();
+        }
+    }
+
+    private void makeCopy() {
+        final Path copy = file.toPath().resolveSibling(file.getName() + ".invalid");
+        try {
+            Files.copy(file.toPath(), copy, StandardCopyOption.REPLACE_EXISTING);
+            logger.warn("The original NEEO device definitions are kept in {}", copy);
+        } catch (IOException e) {
+            logger.warn("Can't make a copy of the NEEO device definitions: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * Saves the current definitions to the {@link #file}. Any {@link IOException} will be logged and ignored. The
+     * definitions of things and equipment that don't exist now are kept, they can come back.
+     */
+    public synchronized void save() {
         logger.debug("Saving devices to {}", file.toPath());
         try {
             // ensure full path exists
@@ -146,30 +181,14 @@ public class NeeoDeviceDefinitions {
                 directory.mkdirs();
             }
 
-            final List<NeeoDevice> devices = new ArrayList<>();
-
-            // filter for only things and equipment that are still valid
-            for (NeeoDevice device : uidToDevice.values()) {
-                if (exists(device.getUid())) {
-                    devices.add(device);
-                }
-            }
-
-            final String json = gson.toJson(devices);
-            final byte[] contents = json.getBytes(StandardCharsets.UTF_8);
-            Files.write(file.toPath(), contents);
+            // replace the file at once, so it is never incomplete
+            final Path temporary = file.toPath().resolveSibling(file.getName() + ".tmp");
+            Files.writeString(temporary, gson.toJson(uidToDevice.values()));
+            Files.move(temporary, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
-            logger.debug("IOException writing {}: {}", file.toPath(), e.getMessage(), e);
+            logger.warn("Can't save the NEEO device definitions: {}", e.getMessage());
+            logger.debug("IOException writing {}", file.toPath(), e);
         }
-    }
-
-    private boolean exists(NeeoThingUID uid) {
-        if (uid.isVirtual()) {
-            return true;
-        }
-        // an item without semantic tag keeps its definition, the tag may come back
-        return uid.isEquipment() ? context.getItemRegistry().get(uid.getId()) != null
-                : context.getThingRegistry().get(uid.asThingUID()) != null;
     }
 
     /**
@@ -194,7 +213,7 @@ public class NeeoDeviceDefinitions {
      * @param uid the non-null uid
      * @return true if found and removed, false otherwise
      */
-    public boolean remove(NeeoThingUID uid) {
+    public synchronized boolean remove(NeeoThingUID uid) {
         final boolean found = uidToDevice.remove(uid) != null;
         if (found) {
             save();
@@ -209,8 +228,7 @@ public class NeeoDeviceDefinitions {
      */
     public List<NeeoDevice> getExposed() {
         final List<NeeoDevice> devices = new ArrayList<>();
-        final boolean exposeByDefault = exposeAllThings || exposeAllEquipment || exposeNeeoBinding;
-        for (NeeoDevice device : exposeByDefault ? getAllDevices() : uidToDevice.values()) {
+        for (NeeoDevice device : getAllDevices()) {
             if (device.getExposedChannels().length > 0 && !NeeoDeviceType.EXCLUDE.equals(device.getType())
                     && !device.getType().toString().isEmpty()) {
                 devices.add(device);
