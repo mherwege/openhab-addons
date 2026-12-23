@@ -55,9 +55,8 @@ public class NeeoBrainDeviceSerializer implements JsonSerializer<NeeoDevice> {
     public JsonElement serialize(NeeoDevice device, Type deviceType, JsonSerializationContext jsonContext) {
         final JsonObject jsonObject = new JsonObject();
 
-        final String adapterName = device.getUid().getNeeoUID();
         // jsonObject.addProperty("apiversion", "1.0"); // haven't decided if needed
-        jsonObject.addProperty("adapterName", adapterName);
+        jsonObject.addProperty("adapterName", device.getAdapterName());
         jsonObject.addProperty("driverVersion", device.getDriverVersion());
 
         jsonObject.addProperty("type", device.getType().toString());
@@ -109,7 +108,7 @@ public class NeeoBrainDeviceSerializer implements JsonSerializer<NeeoDevice> {
 
             // encode per segment: the brain calls the path verbatim, an encoded '/' (%2F) would be rejected by Jetty
             final String compPath = NeeoConstants.CAPABILITY_PATH_PREFIX + "/"
-                    + NeeoUtil.encodeURIComponent(adapterName) + "/"
+                    + NeeoUtil.encodeURIComponent(device.getUid().getNeeoUID()) + "/"
                     + NeeoUtil.encodeURIComponent(channel.getItemName()) + "/" + channel.getSubType() + "/"
                     + channel.getChannelNbr();
 

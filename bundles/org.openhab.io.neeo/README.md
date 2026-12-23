@@ -232,7 +232,7 @@ You may either choose an existing openHAB item or create a new 'virtual' thing b
 The following action can then be performed:
 
 1. Press the "+" (or "-") icon to see/hide the items for the thing.
-1. Press the "i" button to see information about the thing (online status, driver version, etc).
+1. Press the "i" button to see information about the thing (online status, UID on the Brain, driver version, etc).
 1. [Virtual things] Modify the device name.
 1. Specify or choose the NEEO device type for the openHAB thing.
 1. [Virtual things] Press the "+" icon to add new items to the device.
@@ -281,6 +281,14 @@ The following device capabilities are available:
 1. "Always On" - check if there is no power management for the device.
 
 You do NOT need to specify any POWER buttons or POWER STATE sensor nor will the device be marked as 'stupid'.
+
+##### UID on the Brain
+
+The Brain identifies a device by a UID of at most 48 characters, made from the UID of the thing.
+It cuts off longer UIDs, the "i" button shows the UID as it is on the Brain.
+This is not the name you see when you search for a device on the Brain, that is the name of the device in the dashboard (the label of the thing).
+When you save a device that would get the same UID as another device, it automatically gets its own UID on the Brain, and the dashboard tells you so.
+If that device was already on the Brain, you need to delete it there and add it again.
 
 #### Example
 

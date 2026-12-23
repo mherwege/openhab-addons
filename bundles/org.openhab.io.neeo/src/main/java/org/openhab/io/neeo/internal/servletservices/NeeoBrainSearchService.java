@@ -160,11 +160,9 @@ public class NeeoBrainSearchService extends DefaultServletService {
      * @throws IOException Signals that an I/O exception has occurred.
      */
     private void doAdapterDefinition(String id, HttpServletResponse resp) throws IOException {
-        NeeoThingUID thingUID;
-        try {
-            thingUID = new NeeoThingUID(id);
-        } catch (IllegalArgumentException e) {
-            logger.debug("Not a valid thingUID: {}", id);
+        final NeeoThingUID thingUID = context.getDefinitions().getUid(id);
+        if (thingUID == null) {
+            logger.debug("No device for adapter name: {}", id);
             NeeoUtil.write(resp, "{}");
             return;
         }

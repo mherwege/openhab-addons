@@ -144,7 +144,7 @@ public class NeeoApi implements AutoCloseable {
         this.httpClient = httpClient;
         this.httpClientFactory = httpClientFactory;
         this.brainUrl = createBrainUrl(ipAddress);
-        deviceKeys = new NeeoDeviceKeys(brainUrl, httpClient);
+        deviceKeys = new NeeoDeviceKeys(brainUrl, context, httpClient);
 
         request = new AtomicReference<>(new HttpRequest(httpClient));
 

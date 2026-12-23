@@ -35,6 +35,9 @@ public class NeeoConstants {
     public static final String NEEO_ADAPTER_PREFIX = "apt-";
     public static final String NEEO_SENSOR_SUFFIX = "_SENSOR";
 
+    /** The brain cuts off longer adapter names, prefix included (seen on firmware 0.53.9) */
+    public static final int NEEO_ADAPTER_NAME_MAX_LENGTH = 48;
+
     /** Type used for sensor notification updates */
     public static final String NEEO_SENSOR_NOTIFICATION_TYPE = "DEVICE_SENSOR_UPDATE";
 

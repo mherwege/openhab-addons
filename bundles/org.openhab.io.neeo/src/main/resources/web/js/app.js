@@ -453,6 +453,12 @@ function neeoController($scope, $http, $timeout, $window, orderBy, $uibModal, _)
                 // the server may have raised the driver version (it never goes backwards)
                 if (response.data.device !== undefined && response.data.device !== null) {
                     device.driverVersion = response.data.device.driverVersion;
+                    device.brainUid = response.data.device.brainUid;
+                    var isRenamed = response.data.device.adapterName !== device.adapterName;
+                    device.adapterName = response.data.device.adapterName;
+                    if (device.adapterName && isRenamed) {
+                        $.jGrowl("The brain can't distinguish '" + device.name + "' from another device, so its UID on the brain is now " + device.brainUid + ". If it was already on the brain, delete it there and add it again.", {sticky: true});
+                    }
                 }
                 delete device.hasChanges;
                 delete device.isNewDevice;

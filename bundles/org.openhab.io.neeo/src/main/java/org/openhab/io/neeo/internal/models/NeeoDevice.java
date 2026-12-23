@@ -21,6 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Objects;
 import java.util.Set;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
@@ -87,6 +88,11 @@ public class NeeoDevice {
     private final int driverVersion;
 
     /**
+     * The adapter name to use on the brain, if null the name follows from the uid
+     */
+    private final @Nullable String assignedAdapterName;
+
+    /**
      * Creates the device from the given parameters
      *
      * @param thing the non-null thing
@@ -117,6 +123,29 @@ public class NeeoDevice {
     public NeeoDevice(NeeoThingUID uid, int driverVersion, NeeoDeviceType type, String manufacturer,
             @Nullable String name, List<NeeoDeviceChannel> channels, @Nullable NeeoDeviceTiming deviceTiming,
             @Nullable List<String> deviceCapabilities, @Nullable String specificName, @Nullable String iconName) {
+        this(uid, driverVersion, type, manufacturer, name, channels, deviceTiming, deviceCapabilities, specificName,
+                iconName, null);
+    }
+
+    /**
+     * Creates the device from the given parameters
+     *
+     * @param uid the non-null uid
+     * @param driverVersion the driver version for the device
+     * @param type the non-null device type
+     * @param manufacturer the non-empty manufacturer
+     * @param name the non-empty name
+     * @param channels the non-null, possibly empty list of channels
+     * @param deviceTiming a possibly null device timings
+     * @param deviceCapabilities a possibly null, possibly empty list of device capabilities
+     * @param specificName a possibly null, possibly empty specific name
+     * @param iconName a possibly null, possibly empty custom icon name
+     * @param assignedAdapterName the adapter name to use on the brain, null to use the uid
+     */
+    public NeeoDevice(NeeoThingUID uid, int driverVersion, NeeoDeviceType type, String manufacturer,
+            @Nullable String name, List<NeeoDeviceChannel> channels, @Nullable NeeoDeviceTiming deviceTiming,
+            @Nullable List<String> deviceCapabilities, @Nullable String specificName, @Nullable String iconName,
+            @Nullable String assignedAdapterName) {
         NeeoUtil.requireNotEmpty(manufacturer, "manufacturer is required");
 
         String powerSensorItem = null;
@@ -173,6 +202,7 @@ public class NeeoDevice {
         this.name = name == null || name.isEmpty() ? "(N/A)" : name;
         this.specificName = specificName;
         this.iconName = iconName;
+        this.assignedAdapterName = assignedAdapterName;
         this.channels.addAll(channels);
         this.timing = deviceTiming == null ? new NeeoDeviceTiming() : deviceTiming;
         if (deviceCapabilities != null) {
@@ -254,7 +284,40 @@ public class NeeoDevice {
             return this;
         }
         return new NeeoDevice(uid, driverVersion, type, manufacturer, name, channels, timing, deviceCapabilities,
-                specificName, iconName);
+                specificName, iconName, assignedAdapterName);
+    }
+
+    /**
+     * Returns the adapter name assigned to the device, because the name that follows from the uid was in use
+     *
+     * @return the assigned adapter name, null if the name follows from the uid
+     */
+    public @Nullable String getAssignedAdapterName() {
+        return assignedAdapterName;
+    }
+
+    /**
+     * Returns a copy of this device with the given adapter name
+     *
+     * @param adapterName the adapter name to use on the brain, null to use the uid
+     * @return this device if the adapter name is the same, otherwise a new {@link NeeoDevice}
+     */
+    public NeeoDevice withAssignedAdapterName(@Nullable String adapterName) {
+        if (Objects.equals(adapterName, assignedAdapterName)) {
+            return this;
+        }
+        return new NeeoDevice(uid, driverVersion, type, manufacturer, name, channels, timing, deviceCapabilities,
+                specificName, iconName, adapterName);
+    }
+
+    /**
+     * Returns the adapter name to send to the brain
+     *
+     * @return the adapter name
+     */
+    public String getAdapterName() {
+        final String adapterName = assignedAdapterName;
+        return adapterName == null ? uid.getNeeoUID() : adapterName;
     }
 
     /**
@@ -438,7 +501,7 @@ public class NeeoDevice {
         }
 
         return new NeeoDevice(uid, driverVersion, type, manufacturer, thing.getLabel(), newChannels, timing,
-                deviceCapabilities, specificName, iconName);
+                deviceCapabilities, specificName, iconName, assignedAdapterName);
     }
 
     /**

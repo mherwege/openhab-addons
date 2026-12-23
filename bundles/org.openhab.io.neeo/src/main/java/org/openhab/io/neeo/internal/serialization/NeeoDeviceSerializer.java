@@ -120,12 +120,13 @@ public class NeeoDeviceSerializer implements JsonSerializer<NeeoDevice>, JsonDes
 
         final String iconName = jo.has("iconName") ? jo.get("iconName").getAsString() : null;
         final int driverVersion = jo.has("driverVersion") ? jo.get("driverVersion").getAsInt() : 0;
+        final String adapterName = jo.has("adapterName") ? jo.get("adapterName").getAsString() : null;
 
         try {
             return new NeeoDevice(uid, driverVersion, devType,
                     manufacturer == null || manufacturer.isEmpty() ? NeeoUtil.NOTAVAILABLE : manufacturer, name,
                     channelList, timing, deviceCapabilities == null ? null : Arrays.asList(deviceCapabilities),
-                    specificName, iconName);
+                    specificName, iconName, adapterName);
         } catch (IllegalArgumentException e) {
             throw new JsonParseException(e);
         }
@@ -147,6 +148,7 @@ public class NeeoDeviceSerializer implements JsonSerializer<NeeoDevice>, JsonDes
         jsonObject.addProperty("specificName", device.getSpecificName());
         jsonObject.addProperty("iconName", device.getIconName());
         jsonObject.addProperty("driverVersion", device.getDriverVersion());
+        jsonObject.addProperty("adapterName", device.getAssignedAdapterName());
 
         final JsonArray channels = (JsonArray) jsonContext.serialize(device.getChannels());
 
@@ -163,6 +165,8 @@ public class NeeoDeviceSerializer implements JsonSerializer<NeeoDevice>, JsonDes
 
         final ServiceContext localContext = context;
         if (localContext != null) {
+            jsonObject.addProperty("brainUid", NeeoUtil.getBrainUid(device.getAdapterName()));
+
             if (!NeeoConstants.NEEOIO_BINDING_ID.equalsIgnoreCase(uid.getBindingId())) {
                 final Thing thing = localContext.getThingRegistry().get(device.getUid().asThingUID());
                 jsonObject.addProperty("thingStatus",

@@ -51,17 +51,23 @@ public class NeeoDeviceKeys {
     /** The brain's url */
     private final String brainUrl;
 
+    /** The service context */
+    private final ServiceContext context;
+
     private final HttpClient httpClient;
 
     /**
      * Creates the object from the context and brainUrl
      *
      * @param brainUrl the non-empty brain url
+     * @param context the service context
+     * @param httpClient the HTTP client
      */
-    NeeoDeviceKeys(String brainUrl, HttpClient httpClient) {
+    NeeoDeviceKeys(String brainUrl, ServiceContext context, HttpClient httpClient) {
         NeeoUtil.requireNotEmpty(brainUrl, "brainUrl cannot be empty");
 
         this.brainUrl = brainUrl;
+        this.context = context;
         this.httpClient = httpClient;
     }
 
@@ -90,17 +96,9 @@ public class NeeoDeviceKeys {
                     final JsonObject det = devObj.getAsJsonObject("details");
                     final String adapterName = det.get("adapterName").getAsString();
 
-                    NeeoThingUID thingUID = null;
-                    try {
-                        thingUID = new NeeoThingUID(adapterName);
-                    } catch (IllegalArgumentException e) {
-                        logger.debug("Invalid UID (probably not an openhab thing): {} for key {}", adapterName, key);
-                    }
-
+                    final NeeoThingUID thingUID = context.getDefinitions().getUid(adapterName);
                     if (thingUID != null) {
-                        final Set<String> newMap = ConcurrentHashMap.newKeySet();
-                        final Set<String> uidKeys = uidToKey.putIfAbsent(thingUID, newMap);
-                        (uidKeys == null ? newMap : uidKeys).add(key);
+                        put(thingUID, key);
                     }
                 }
             }

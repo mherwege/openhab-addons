@@ -218,6 +218,17 @@ public class NeeoUtil {
     }
 
     /**
+     * Gets the adapter name as the brain knows it, the brain cuts off long names
+     *
+     * @param adapterName the adapter name sent to the brain
+     * @return the adapter name on the brain
+     */
+    public static String getBrainUid(String adapterName) {
+        return adapterName.length() <= NeeoConstants.NEEO_ADAPTER_NAME_MAX_LENGTH ? adapterName
+                : adapterName.substring(0, NeeoConstants.NEEO_ADAPTER_NAME_MAX_LENGTH);
+    }
+
+    /**
      * Reads the JSON body of a request
      *
      * @param gson the {@link Gson} to use

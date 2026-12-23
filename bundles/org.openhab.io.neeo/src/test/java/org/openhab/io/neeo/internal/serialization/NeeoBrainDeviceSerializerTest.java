@@ -159,4 +159,18 @@ public class NeeoBrainDeviceSerializerTest {
         assertEquals("b64-!!", NeeoUtil.decodePathValue("b64-!!"));
         assertEquals("on", NeeoUtil.decodePathValue("on"));
     }
+
+    @Test
+    public void assignedAdapterNameIsNotUsedInPaths() {
+        final NeeoDeviceChannel channel = channel(NeeoDeviceChannelKind.ITEM, "Box_Enter", NeeoCapabilityType.BUTTON,
+                "Enter", "KEY_1");
+        final NeeoDevice device = new NeeoDevice(new NeeoThingUID(THING_UID), 1, NeeoDeviceType.parse("MEDIAPLAYER"),
+                "openHAB", "Set-top box", List.of(channel), null, null, null, null, "apt-lghorizon-1234");
+
+        final JsonObject json = gson.toJsonTree(device).getAsJsonObject();
+
+        assertEquals("apt-lghorizon-1234", json.get("adapterName").getAsString());
+        final JsonObject capability = json.getAsJsonArray("capabilities").get(0).getAsJsonObject();
+        assertEquals(new NeeoThingUID(THING_UID), requestPathInfo(capability.get("path").getAsString()).getThingUid());
+    }
 }

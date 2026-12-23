@@ -18,10 +18,13 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.AbstractMap;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.zip.CRC32;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
@@ -163,14 +166,15 @@ public class NeeoDeviceDefinitions {
 
     /**
      * Adds/Replaces the specified device definition and then {@link #save()}. The driver version is raised if it isn't
-     * higher than any driver version stored before for the same thing.
+     * higher than any driver version stored before for the same thing. The device gets its own adapter name if the brain
+     * can't distinguish its uid from that of another device.
      *
      * @param device the non-null device definition
-     * @return the stored device definition, with its possibly raised driver version
+     * @return the stored device definition, with its possibly raised driver version and assigned adapter name
      */
-    public NeeoDevice put(NeeoDevice device) {
+    public synchronized NeeoDevice put(NeeoDevice device) {
         // the driver version must go up, also when the definition was deleted before, or the brain ignores changes
-        final NeeoDevice stored = driverVersions.update(device);
+        final NeeoDevice stored = driverVersions.update(assignAdapterName(device));
         uidToDevice.put(stored.getUid(), stored);
         save();
         return stored;
@@ -294,6 +298,122 @@ public class NeeoDeviceDefinitions {
             }
         } else {
             return device;
+        }
+    }
+
+    /**
+     * Keeps the adapter name that was assigned to the device before, or assigns one if there is a conflict
+     */
+    private NeeoDevice assignAdapterName(NeeoDevice device) {
+        final NeeoThingUID uid = device.getUid();
+        final NeeoDevice stored = uidToDevice.get(uid);
+        final String assigned = stored == null ? null : stored.getAssignedAdapterName();
+        if (assigned != null || !isInConflict(device)) {
+            return device.withAssignedAdapterName(assigned);
+        }
+
+        // the start of the uid with a checksum of the complete uid, so it is always the same for a device
+        final CRC32 crc = new CRC32();
+        crc.update(uid.getAsString().getBytes(StandardCharsets.UTF_8));
+        final String suffix = String.format("-%08x", crc.getValue());
+        final int length = NeeoConstants.NEEO_ADAPTER_NAME_MAX_LENGTH - suffix.length();
+        final String adapterName = uid.getNeeoUID().substring(0, length) + suffix;
+        logger.info("The brain can't distinguish {} from another device, using adapter name {}", uid, adapterName);
+        return device.withAssignedAdapterName(adapterName);
+    }
+
+    /**
+     * Checks if the brain can't distinguish the uid of the device from the adapter name of another device
+     */
+    private boolean isInConflict(NeeoDevice device) {
+        final NeeoThingUID uid = device.getUid();
+        final String brainUid = NeeoUtil.getBrainUid(uid.getNeeoUID());
+        if (brainUid.length() < NeeoConstants.NEEO_ADAPTER_NAME_MAX_LENGTH || !isIncluded(device)) {
+            return false;
+        }
+        return findExposed(brainUid).stream().anyMatch(other -> !other.equals(uid));
+    }
+
+    private static boolean isIncluded(NeeoDevice device) {
+        return !NeeoDeviceType.EXCLUDE.equals(device.getType());
+    }
+
+    /**
+     * Finds the exposed devices without an assigned adapter name that have the given name on the brain
+     */
+    private Set<NeeoThingUID> findExposed(String brainUid) {
+        final Set<NeeoThingUID> uids = new HashSet<>();
+        for (NeeoDevice device : uidToDevice.values()) {
+            final NeeoThingUID uid = device.getUid();
+            if (device.getAssignedAdapterName() == null && isIncluded(device) && hasBrainUid(uid, brainUid)) {
+                uids.add(uid);
+            }
+        }
+        for (NeeoThingUID uid : findThings(brainUid)) {
+            // without a stored definition, things are only on the brain when they are exposed by default
+            if (exposeAll || (exposeNeeoBinding && NeeoConstants.NEEOBINDING_BINDING_ID.equals(uid.getBindingId()))) {
+                uids.add(uid);
+            }
+        }
+        return uids;
+    }
+
+    /**
+     * Finds the things without a stored definition that have the given name on the brain
+     */
+    private Set<NeeoThingUID> findThings(String brainUid) {
+        final Set<NeeoThingUID> uids = new HashSet<>();
+        for (Thing thing : context.getThingRegistry().getAll()) {
+            final NeeoThingUID uid = new NeeoThingUID(thing.getUID());
+            if (!uidToDevice.containsKey(uid) && hasBrainUid(uid, brainUid)) {
+                uids.add(uid);
+            }
+        }
+        return uids;
+    }
+
+    private static boolean hasBrainUid(NeeoThingUID uid, String brainUid) {
+        return brainUid.equals(NeeoUtil.getBrainUid(uid.getNeeoUID()));
+    }
+
+    /**
+     * Gets the {@link NeeoThingUID} for an adapter name received from the brain. The brain cuts off long adapter names,
+     * a name of the maximum length is therefore completed from the known devices.
+     *
+     * @param adapterName the adapter name as received from the brain
+     * @return the uid, or null if the name isn't a valid uid or if it is cut off and matches several devices
+     */
+    public @Nullable NeeoThingUID getUid(String adapterName) {
+        final NeeoThingUID uid = parseUid(adapterName);
+        if (adapterName.length() != NeeoConstants.NEEO_ADAPTER_NAME_MAX_LENGTH) {
+            return uid;
+        }
+
+        for (NeeoDevice device : uidToDevice.values()) {
+            if (adapterName.equals(device.getAssignedAdapterName())) {
+                return device.getUid();
+            }
+        }
+
+        final Set<NeeoThingUID> exposed = findExposed(adapterName);
+        final Set<NeeoThingUID> matches = exposed.isEmpty() ? findThings(adapterName) : exposed;
+        if (matches.isEmpty() || (uid != null && matches.contains(uid))) {
+            return uid;
+        }
+        if (matches.size() > 1) {
+            logger.warn("Adapter name {} was cut off by the brain and matches several devices: {}", adapterName,
+                    matches);
+            return null;
+        }
+        return matches.iterator().next();
+    }
+
+    private @Nullable NeeoThingUID parseUid(String adapterName) {
+        try {
+            return new NeeoThingUID(adapterName);
+        } catch (IllegalArgumentException e) {
+            logger.debug("Adapter name {} is not a valid thing UID", adapterName);
+            return null;
         }
     }
 

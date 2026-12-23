@@ -317,14 +317,15 @@ public class NeeoBrainService extends DefaultServletService {
 
         logger.debug("handleUnsubscribe {}", adapterName);
 
-        try {
-            final NeeoThingUID uid = new NeeoThingUID(adapterName);
-            api.getDeviceKeys().remove(uid);
-            NeeoUtil.write(resp, gson.toJson(ReturnStatus.SUCCESS));
-        } catch (IllegalArgumentException e) {
-            logger.debug("AdapterName {} is not a valid thinguid - ignoring", adapterName);
-            NeeoUtil.write(resp, gson.toJson(new ReturnStatus("AdapterName not a valid ThingUID: " + adapterName)));
+        final NeeoThingUID uid = context.getDefinitions().getUid(adapterName);
+        if (uid == null) {
+            logger.debug("No device for adapter name {} - ignoring", adapterName);
+            NeeoUtil.write(resp, gson.toJson(new ReturnStatus("No device for adapter name: " + adapterName)));
+            return;
         }
+
+        api.getDeviceKeys().remove(uid);
+        NeeoUtil.write(resp, gson.toJson(ReturnStatus.SUCCESS));
     }
 
     /**
@@ -341,14 +342,15 @@ public class NeeoBrainService extends DefaultServletService {
 
         logger.debug("handleSubscribe {}/{}", adapterName, deviceKey);
 
-        try {
-            final NeeoThingUID uid = new NeeoThingUID(adapterName);
-            api.getDeviceKeys().put(uid, deviceKey);
-            NeeoUtil.write(resp, gson.toJson(ReturnStatus.SUCCESS));
-        } catch (IllegalArgumentException e) {
-            logger.debug("AdapterName {} is not a valid thinguid - ignoring", adapterName);
-            NeeoUtil.write(resp, gson.toJson(new ReturnStatus("AdapterName not a valid ThingUID: " + adapterName)));
+        final NeeoThingUID uid = context.getDefinitions().getUid(adapterName);
+        if (uid == null) {
+            logger.debug("No device for adapter name {} - ignoring", adapterName);
+            NeeoUtil.write(resp, gson.toJson(new ReturnStatus("No device for adapter name: " + adapterName)));
+            return;
         }
+
+        api.getDeviceKeys().put(uid, deviceKey);
+        NeeoUtil.write(resp, gson.toJson(ReturnStatus.SUCCESS));
     }
 
     /**

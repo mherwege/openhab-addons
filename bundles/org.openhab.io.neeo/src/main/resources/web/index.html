@@ -31,8 +31,12 @@
                 <div>
                     <table class="devicePopover">
                         <tr>
-                            <td class='popoverName'>UID</td>
+                            <td class='popoverName'>Thing UID</td>
                             <td class='popoverValue'>{{device.uid}}</td>
+                        </tr>
+                        <tr>
+                            <td class='popoverName'>UID on Brain</td>
+                            <td class='popoverValue'>{{device.brainUid}}</td>
                         </tr>
                         <tr>
                             <td class='popoverName'>Status</td>
@@ -470,7 +474,7 @@
                                                 <i class="far fa-plus-square" aria-hidden="true" ng-if='ctrl.selectedDevice != device' ng-click="ctrl.selectDevice(device)"></i> <i class="fas fa-minus-square" aria-hidden="true" ng-if='ctrl.selectedDevice == device' ng-click="ctrl.selectDevice(undefined)"></i>
                                             </div>
 
-                                            <div class="deviceInfoPopup" uib-popover-template="'devicePopover.html'" popover-trigger="'outsideClick'" popover-placement="bottom">
+                                            <div class="deviceInfoPopup" uib-popover-template="'devicePopover.html'" popover-trigger="'outsideClick'" popover-placement="bottom-left">
                                                 <i class="fas fa-info-circle" aria-hidden="true"></i>
                                             </div>
                                             <div class="deviceName" ng-if="!ctrl.isVirtualDevice(device)" ng-bind="device.name"></div>
