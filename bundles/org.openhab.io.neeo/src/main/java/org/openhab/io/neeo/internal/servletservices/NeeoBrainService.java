@@ -18,6 +18,7 @@ import java.io.IOException;
 import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.function.Supplier;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
@@ -45,6 +46,7 @@ import org.openhab.io.neeo.internal.NeeoDirectories.OptionsSnapshot;
 import org.openhab.io.neeo.internal.NeeoDirectories.Selection;
 import org.openhab.io.neeo.internal.NeeoItemValueConverter;
 import org.openhab.io.neeo.internal.NeeoUtil;
+import org.openhab.io.neeo.internal.SequentialExecutor;
 import org.openhab.io.neeo.internal.ServiceContext;
 import org.openhab.io.neeo.internal.models.ButtonInfo;
 import org.openhab.io.neeo.internal.models.ListUiAction;
@@ -99,6 +101,9 @@ public class NeeoBrainService extends DefaultServletService {
     /** The scheduler to use to schedule recipe execution */
     private final ScheduledExecutorService scheduler = ThreadPoolManager
             .getScheduledPool(NeeoConstants.THREAD_POOL_NAME);
+
+    /** Sends the notifications, those for the same value one after the other */
+    private final SequentialExecutor sender = new SequentialExecutor(scheduler);
 
     /** The {@link NeeoItemValueConverter} used to convert values with */
     private final NeeoItemValueConverter itemConverter;
@@ -506,10 +511,10 @@ public class NeeoBrainService extends DefaultServletService {
             final NeeoDeviceChannel channel = boundEntry.getValue();
 
             try {
-                final State state = context.getItemRegistry().getItem(channel.getItemName()).getState();
+                final Item item = context.getItemRegistry().getItem(channel.getItemName());
 
                 for (String deviceKey : api.getDeviceKeys().get(device.getUid())) {
-                    sendNotification(channel, deviceKey, state);
+                    sendNotification(channel, deviceKey, item::getState);
                 }
             } catch (ItemNotFoundException e) {
                 logger.debug("Item not found {}", channel.getItemName());
@@ -552,7 +557,7 @@ public class NeeoBrainService extends DefaultServletService {
                     if (recipeState != null) {
                         logger.trace("notifyState (executeRecipe): {} --- {} --- {}", uid, deviceKey, recipeState);
                         final boolean turnOn = recipeState;
-                        scheduler.submit(() -> {
+                        sender.execute(deviceKey, () -> {
                             try {
                                 api.executeRecipe(deviceKey, turnOn);
                             } catch (IOException e) {
@@ -563,25 +568,24 @@ public class NeeoBrainService extends DefaultServletService {
                     }
                 }
 
-                sendNotification(channel, deviceKey, state);
+                sendNotification(channel, deviceKey, () -> state);
             }
         }
     }
 
     /**
-     * Helper method to send a notification
+     * Helper method to send a notification. The notifications of a channel are sent in the right order.
      *
      * @param channel a non-null channel
      * @param deviceKey a non-null, non-empty device id
-     * @param state a non-null state
+     * @param state the state to send, requested when it is sent
      */
-    private void sendNotification(NeeoDeviceChannel channel, String deviceKey, State state) {
+    private void sendNotification(NeeoDeviceChannel channel, String deviceKey, Supplier<State> state) {
         NeeoUtil.requireNotEmpty(deviceKey, "deviceKey cannot be empty");
 
-        scheduler.execute(() -> {
-            final String uin = channel.getUniqueItemName();
-
-            final NeeoItemValue niv = itemConverter.convert(channel, state);
+        final String uin = channel.getUniqueItemName();
+        sender.execute(deviceKey + "/" + uin, () -> {
+            final NeeoItemValue niv = itemConverter.convert(channel, state.get());
 
             // Use sensor notification if we have a >= 0.50 firmware AND it's not a power sensor
             if (api.getSystemInfo().isFirmwareGreaterOrEqual(NeeoConstants.NEEO_FIRMWARE_0_51_1)
