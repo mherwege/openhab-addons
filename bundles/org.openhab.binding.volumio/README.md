@@ -12,6 +12,10 @@ The Volumio devices are discovered through mDNS in the local network and all dev
 A device that is already added as a Thing is ignored, also when Volumio was installed again.
 The Thing has the UUID of the device as the property `uuid` for this, it is updated when the Thing connects.
 
+When the device gets another hostname or IP address, the configuration of the Thing is updated when it is discovered again.
+A hostname that is not announced by the device itself, such as a name in your own DNS server, is kept.
+This doesn't apply to Things in a file.
+
 ## Thing Configuration
 
 | Parameter name  | Type    | Description                           | Default | Required | Advanced |
