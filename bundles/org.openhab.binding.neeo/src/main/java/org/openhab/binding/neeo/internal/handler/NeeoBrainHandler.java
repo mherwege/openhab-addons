@@ -19,6 +19,7 @@ import java.net.Socket;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Hashtable;
@@ -235,11 +236,7 @@ public class NeeoBrainHandler extends BaseBridgeHandler implements NetworkAddres
                         logger.debug("Ignoring empty forward action");
                         return;
                     }
-                    for (Thing room : getThing().getThings()) {
-                        if (room.getHandler() instanceof NeeoRoomHandler roomHandler) {
-                            roomHandler.processAction(action);
-                        }
-                    }
+                    processAction(action);
                 }, config.getForwardChain(), httpClient);
 
                 NeeoUtil.checkInterrupt();
@@ -292,6 +289,24 @@ public class NeeoBrainHandler extends BaseBridgeHandler implements NetworkAddres
             logger.debug("Initialization was interrupted", e);
         } finally {
             writerLock.unlock();
+        }
+    }
+
+    /**
+     * Processes a forward action. If several rooms have a recipe with that name, the brain is asked which one is
+     * active.
+     */
+    private void processAction(NeeoAction action) {
+        final List<NeeoRoomHandler> rooms = new ArrayList<>();
+        for (Thing room : getThing().getThings()) {
+            if (room.getHandler() instanceof NeeoRoomHandler roomHandler && roomHandler.isRoomOf(action)) {
+                rooms.add(roomHandler);
+            }
+        }
+        if (rooms.size() == 1) {
+            rooms.getFirst().processAction(action);
+        } else {
+            rooms.forEach(NeeoRoomHandler::scheduleRefresh);
         }
     }
 

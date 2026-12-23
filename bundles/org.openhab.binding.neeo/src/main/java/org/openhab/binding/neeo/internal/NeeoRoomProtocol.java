@@ -85,7 +85,21 @@ public class NeeoRoomProtocol {
     }
 
     /**
-     * Processes the action if it applies to this room
+     * Checks if this could be the room of the action. The brain doesn't send the room when a recipe is started or
+     * stopped, only its name.
+     *
+     * @param action a non-null action
+     * @return true if the room has the recipe of the action, and the action isn't for another room
+     */
+    public boolean isRoomOf(NeeoAction action) {
+        final String recipeName = action.getRecipe();
+        final String roomName = action.getRoom();
+        return recipeName != null && neeoRoom.getRecipes().getRecipeByName(recipeName) != null
+                && (roomName == null || roomName.isEmpty() || roomName.equalsIgnoreCase(neeoRoom.getName()));
+    }
+
+    /**
+     * Processes the action, for the room it applies to
      *
      * @param action a non-null action to process
      */

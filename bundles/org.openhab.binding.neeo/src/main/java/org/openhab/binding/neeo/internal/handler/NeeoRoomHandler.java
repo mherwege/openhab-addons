@@ -60,6 +60,9 @@ public class NeeoRoomHandler extends BaseBridgeHandler {
     /** How long to wait before trying to initialize again */
     private static final int RETRY_SECONDS = 60;
 
+    /** How long to wait before asking the brain which scenarios are active */
+    private static final int REFRESH_SECONDS = 5;
+
     /**
      * The initialization task (null until set by {@link #initializeTask()} and set back to null in {@link #dispose()}
      */
@@ -299,7 +302,30 @@ public class NeeoRoomHandler extends BaseBridgeHandler {
     }
 
     /**
-     * Processes the action if it applies to this room
+     * Checks if this could be the room of the action
+     *
+     * @param action a non-null action
+     * @return true if it could be this room
+     */
+    boolean isRoomOf(NeeoAction action) {
+        final NeeoRoomProtocol protocol = roomProtocol.get();
+        return protocol != null && protocol.isRoomOf(action);
+    }
+
+    /**
+     * Asks the brain for the active scenarios, after giving it the time to start or stop a recipe
+     */
+    void scheduleRefresh() {
+        scheduler.schedule(() -> {
+            final NeeoRoomProtocol protocol = roomProtocol.get();
+            if (protocol != null) {
+                protocol.refreshState();
+            }
+        }, REFRESH_SECONDS, TimeUnit.SECONDS);
+    }
+
+    /**
+     * Processes the action
      *
      * @param action a non-null action to process
      */

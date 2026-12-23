@@ -12,7 +12,7 @@
  */
 package org.openhab.binding.neeo.internal;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 
 import java.io.IOException;
@@ -24,6 +24,7 @@ import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.eclipse.jetty.client.HttpClient;
 import org.junit.jupiter.api.Test;
+import org.openhab.binding.neeo.internal.models.NeeoAction;
 import org.openhab.binding.neeo.internal.models.NeeoRoom;
 import org.openhab.core.library.types.OnOffType;
 import org.openhab.core.library.types.StringType;
@@ -91,6 +92,21 @@ public class NeeoRoomProtocolTest {
 
         assertEquals(Map.of("scenario#name-2", new StringType("Watch TV"), "scenario#configured-2", OnOffType.ON,
                 "scenario#status-2", OnOffType.OFF), states);
+    }
+
+    @Test
+    public void roomOfAnActionIsFound() throws IOException {
+        final NeeoRoomProtocol protocol = protocol();
+
+        assertTrue(protocol.isRoomOf(action("{'action': 'launch', 'recipe': 'Watch TV'}")));
+        assertTrue(protocol.isRoomOf(action("{'action': 'launch', 'recipe': 'Watch TV', 'room': 'Living'}")));
+        assertFalse(protocol.isRoomOf(action("{'action': 'launch', 'recipe': 'Watch TV', 'room': 'Kitchen'}")));
+        assertFalse(protocol.isRoomOf(action("{'action': 'launch', 'recipe': 'Play music'}")));
+        assertFalse(protocol.isRoomOf(action("{'action': 'VOLUME UP', 'device': 'TV', 'room': 'Living'}")));
+    }
+
+    private static NeeoAction action(String json) {
+        return Objects.requireNonNull(NeeoUtil.getGson().fromJson(json, NeeoAction.class));
     }
 
     @Test
