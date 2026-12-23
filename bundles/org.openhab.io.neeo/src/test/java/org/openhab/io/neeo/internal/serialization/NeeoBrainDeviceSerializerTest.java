@@ -179,7 +179,7 @@ public class NeeoBrainDeviceSerializerTest {
                 "openHAB", "Player",
                 List.of(channel(NeeoDeviceChannelKind.ITEM, "Cover", NeeoCapabilityType.IMAGEURL, "Cover", value)),
                 null, null, null, null);
-        return gson.toJsonTree(device).getAsJsonObject().getAsJsonArray("capabilities").get(0).getAsJsonObject()
+        return gson.toJsonTree(device).getAsJsonObject().getAsJsonArray("capabilities").get(1).getAsJsonObject()
                 .get("size").getAsString();
     }
 
@@ -189,5 +189,31 @@ public class NeeoBrainDeviceSerializerTest {
         assertEquals("large", imageSize("large"));
         assertEquals("large", imageSize(null));
         assertEquals("large", imageSize("%s"));
+    }
+
+    @Test
+    public void sensorsComeBeforeTheComponentsThatUseThem() {
+        final NeeoDevice device = new NeeoDevice(new NeeoThingUID(THING_UID), 1, NeeoDeviceType.parse("MEDIAPLAYER"),
+                "openHAB", "Player",
+                List.of(channel(NeeoDeviceChannelKind.ITEM, "Title", NeeoCapabilityType.TEXTLABEL, "Title", null),
+                        channel(NeeoDeviceChannelKind.ITEM, "Cover", NeeoCapabilityType.IMAGEURL, "Cover", null),
+                        channel(NeeoDeviceChannelKind.ITEM, "Position", NeeoCapabilityType.SLIDER, "Position", null),
+                        channel(NeeoDeviceChannelKind.ITEM, "Shuffle", NeeoCapabilityType.SWITCH, "Shuffle", null)),
+                null, null, null, null);
+
+        final List<String> sensors = new ArrayList<>();
+        final List<String> components = new ArrayList<>();
+        for (JsonElement cap : gson.toJsonTree(device).getAsJsonObject().getAsJsonArray("capabilities")) {
+            final JsonObject capability = cap.getAsJsonObject();
+            final String type = capability.get("type").getAsString();
+            if ("sensor".equals(type)) {
+                sensors.add(capability.get("name").getAsString());
+            } else {
+                final JsonObject parent = "slider".equals(type) ? capability.getAsJsonObject("slider") : capability;
+                assertTrue(sensors.contains(parent.get("sensor").getAsString()), "no sensor yet for " + capability);
+                components.add(type);
+            }
+        }
+        assertEquals(List.of("textlabel", "imageurl", "slider", "switch"), components);
     }
 }

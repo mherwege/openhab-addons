@@ -106,6 +106,8 @@ public class NeeoBrainDeviceSerializer implements JsonSerializer<NeeoDevice> {
             jsonObject.addProperty("icon", iconName);
         }
 
+        // A sensor must come before the component that uses it, as in the NEEO SDK. Otherwise a component that is added
+        // to an existing device has no sensor on the brain, and the remote can't load its configuration.
         final List<JsonObject> capabilities = new ArrayList<>();
         for (NeeoDeviceChannel channel : device.getExposedChannels()) {
             final NeeoCapabilityType capabilityType = channel.getType();
@@ -160,8 +162,6 @@ public class NeeoBrainDeviceSerializer implements JsonSerializer<NeeoDevice> {
                 final int[] range = new int[] { channelRange.getMinValue(), channelRange.getMaxValue() };
                 sliderSensor.add("range", jsonContext.serialize(range));
                 sliderSensor.addProperty("unit", channelRange.getUnit());
-                capabilities.add(createBase(uniqueItemName, channel.getLabel(), capabilityType.toString(),
-                        compPath + "/slider/actor", "slider", sliderSensor));
 
                 final JsonObject sensorTypeObj = new JsonObject();
                 sensorTypeObj.addProperty("type", NeeoCapabilityType.SENSOR_RANGE.toString());
@@ -170,19 +170,20 @@ public class NeeoBrainDeviceSerializer implements JsonSerializer<NeeoDevice> {
 
                 capabilities.add(createBase(sensorItemName, channel.getLabel(), NeeoCapabilityType.SENSOR.toString(),
                         compPath + "/slider/sensor", sensorTypeObj));
+                capabilities.add(createBase(uniqueItemName, channel.getLabel(), capabilityType.toString(),
+                        compPath + "/slider/actor", "slider", sliderSensor));
             } else if (capabilityType == NeeoCapabilityType.SWITCH) {
                 final String label = channel.getLabel();
 
                 final NeeoButtonGroup buttons = NeeoButtonGroup.parse(label);
                 if (buttons == null) {
-                    capabilities.add(createBase(uniqueItemName, channel.getLabel(), capabilityType.toString(),
-                            compPath + "/switch/actor", new JsonPrimitive(sensorItemName)));
-
                     final JsonObject sensorTypeObj = new JsonObject();
                     sensorTypeObj.addProperty("type", NeeoCapabilityType.SENSOR_BINARY.toString());
 
                     capabilities.add(createBase(sensorItemName, channel.getLabel(),
                             NeeoCapabilityType.SENSOR.toString(), compPath + "/switch/sensor", sensorTypeObj));
+                    capabilities.add(createBase(uniqueItemName, channel.getLabel(), capabilityType.toString(),
+                            compPath + "/switch/actor", new JsonPrimitive(sensorItemName)));
                 } else {
                     for (final ButtonInfo bi : buttons.getButtonInfos()) {
                         capabilities.add(createBase(bi.getLabel(), bi.getLabel(), NeeoCapabilityType.BUTTON.toString(),
@@ -199,13 +200,13 @@ public class NeeoBrainDeviceSerializer implements JsonSerializer<NeeoDevice> {
                 final JsonObject jo = createBase(uniqueItemName, channel.getLabel(), capabilityType.toString(),
                         compPath + "/image/actor", "sensor", new JsonPrimitive(sensorItemName));
                 jo.addProperty("size", size);
-                capabilities.add(jo);
 
                 final JsonObject sensorTypeObj = new JsonObject();
                 sensorTypeObj.addProperty("type", NeeoCapabilityType.IMAGEURL.toString());
 
                 capabilities.add(createBase(sensorItemName, channel.getLabel(), NeeoCapabilityType.SENSOR.toString(),
                         compPath + "/image/sensor", sensorTypeObj));
+                capabilities.add(jo);
             } else if (capabilityType == NeeoCapabilityType.TEXTLABEL) {
                 final JsonObject capObj = createBase(uniqueItemName, channel.getLabel(), capabilityType.toString(),
                         compPath + "/textlabel/actor", new JsonPrimitive(sensorItemName));
@@ -213,13 +214,12 @@ public class NeeoBrainDeviceSerializer implements JsonSerializer<NeeoDevice> {
                 capObj.addProperty("isLabelVisible",
                         channel instanceof NeeoDeviceChannelText ndct ? ndct.isLabelVisible() : true);
 
-                capabilities.add(capObj);
-
                 final JsonObject sensorTypeObj = new JsonObject();
                 sensorTypeObj.addProperty("type", NeeoCapabilityType.SENSOR_CUSTOM.toString());
 
                 capabilities.add(createBase(sensorItemName, channel.getLabel(), NeeoCapabilityType.SENSOR.toString(),
                         compPath + "/textlabel/sensor", sensorTypeObj));
+                capabilities.add(capObj);
             } else if (capabilityType == NeeoCapabilityType.DIRECTORY) {
                 final JsonObject capObj = createBase(uniqueItemName, channel.getLabel(), capabilityType.toString(),
                         compPath + "/directory/actor");
