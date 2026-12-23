@@ -17,7 +17,6 @@ import java.lang.reflect.Type;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
@@ -34,6 +33,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
 import com.google.gson.reflect.TypeToken;
 
 /**
@@ -90,7 +90,7 @@ public class NeeoBrainApi implements AutoCloseable {
             throw resp.createException();
         }
 
-        return Objects.requireNonNull(gson.fromJson(resp.getContent(), NeeoBrain.class));
+        return parse(resp.getContent(), NeeoBrain.class);
     }
 
     /**
@@ -111,7 +111,7 @@ public class NeeoBrainApi implements AutoCloseable {
             throw resp.createException();
         }
 
-        return Objects.requireNonNull(gson.fromJson(resp.getContent(), NeeoRoom.class));
+        return parse(resp.getContent(), NeeoRoom.class);
     }
 
     /**
@@ -135,7 +135,7 @@ public class NeeoBrainApi implements AutoCloseable {
             throw resp.createException();
         }
 
-        return Objects.requireNonNull(gson.fromJson(resp.getContent(), ExecuteResult.class));
+        return parse(resp.getContent(), ExecuteResult.class);
     }
 
     /**
@@ -159,7 +159,7 @@ public class NeeoBrainApi implements AutoCloseable {
             throw resp.createException();
         }
 
-        return Objects.requireNonNull(gson.fromJson(resp.getContent(), ExecuteResult.class));
+        return parse(resp.getContent(), ExecuteResult.class);
     }
 
     /**
@@ -179,7 +179,7 @@ public class NeeoBrainApi implements AutoCloseable {
 
         Type arrayListType = new TypeToken<ArrayList<String>>() {
         }.getType();
-        return Objects.requireNonNull(gson.fromJson(resp.getContent(), arrayListType));
+        return parse(resp.getContent(), arrayListType);
     }
 
     /**
@@ -205,7 +205,7 @@ public class NeeoBrainApi implements AutoCloseable {
             throw resp.createException();
         }
 
-        return Objects.requireNonNull(gson.fromJson(resp.getContent(), ExecuteResult.class));
+        return parse(resp.getContent(), ExecuteResult.class);
     }
 
     /**
@@ -242,9 +242,27 @@ public class NeeoBrainApi implements AutoCloseable {
      * @throws IOException if the brain did not answer
      */
     public String stopIrLearn() throws IOException {
-        final IrLearnResult result = gson.fromJson(sendGet(NeeoConstants.STOP_IR_LEARN), IrLearnResult.class);
-        final String signal = result == null ? null : result.result;
+        final IrLearnResult result = parse(sendGet(NeeoConstants.STOP_IR_LEARN), IrLearnResult.class);
+        final String signal = result.result;
         return signal == null ? "" : signal;
+    }
+
+    /**
+     * Parses an answer of the brain
+     *
+     * @throws IOException if the brain didn't send a valid answer, e.g. because it is still starting
+     */
+    private <T> T parse(String content, Type type) throws IOException {
+        final @Nullable T result;
+        try {
+            result = gson.fromJson(content, type);
+        } catch (JsonParseException e) {
+            throw new IOException("Invalid answer from the brain: " + e.getMessage(), e);
+        }
+        if (result == null) {
+            throw new IOException("Empty answer from the brain");
+        }
+        return result;
     }
 
     private String sendGet(String path) throws IOException {

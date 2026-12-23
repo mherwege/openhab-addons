@@ -102,6 +102,9 @@ public class NeeoBrainHandler extends BaseBridgeHandler {
     @Nullable
     private NeeoBrainApi neeoBrainApi;
 
+    /** How long to wait before trying to connect again, if the status isn't checked */
+    private static final int RETRY_SECONDS = 60;
+
     /** How long to wait for the button of a remote when learning its IR code */
     private static final int IR_LEARN_MS = 10_000;
 
@@ -160,9 +163,10 @@ public class NeeoBrainHandler extends BaseBridgeHandler {
 
     /**
      * Initializes the bridge by connecting to the configuration ip address and parsing the results. Properties will be
-     * set and the thing will go online.
+     * set and the thing will go online. If the brain can't be reached, another attempt is planned.
      */
     private void initializeTask() {
+        int retrySeconds = RETRY_SECONDS;
         final Lock writerLock = stateLock.writeLock();
         writerLock.lock();
         try {
@@ -170,6 +174,9 @@ public class NeeoBrainHandler extends BaseBridgeHandler {
 
             final NeeoBrainConfig config = getBrainConfig();
             logger.trace("Brain-UID {}: config is {}", thing.getUID(), config);
+            if (config.getCheckStatusInterval() > 0) {
+                retrySeconds = config.getCheckStatusInterval();
+            }
 
             final String ipAddress = config.getIpAddress();
             if (ipAddress == null || ipAddress.isEmpty()) {
@@ -214,13 +221,13 @@ public class NeeoBrainHandler extends BaseBridgeHandler {
                 NeeoUtil.checkInterrupt();
                 try {
                     String servletPath = NeeoConstants.WEBAPP_FORWARDACTIONS.replace("{brainid}", brainId);
-                    this.servletPath = servletPath;
 
                     Hashtable<Object, Object> initParams = new Hashtable<>();
                     initParams.put("servlet-name", servletPath);
 
                     httpService.registerServlet(servletPath, forwardActionServlet, initParams,
                             httpService.createDefaultHttpContext());
+                    this.servletPath = servletPath;
 
                     final URL callbackURL = createCallbackUrl(brainId, config);
                     if (callbackURL == null) {
@@ -250,11 +257,15 @@ public class NeeoBrainHandler extends BaseBridgeHandler {
             }
         } catch (IOException e) {
             logger.debug("Exception occurred connecting to brain: {}", e.getMessage(), e);
-            updateStatus(ThingStatusDetail.COMMUNICATION_ERROR,
-                    "Exception occurred connecting to brain: " + e.getMessage());
+            neeoBrainApi = null;
+            removeServlet();
+            if (!Thread.currentThread().isInterrupted()) {
+                updateStatus(ThingStatusDetail.COMMUNICATION_ERROR,
+                        "Exception occurred connecting to brain: " + e.getMessage());
+                initializationTask.set(scheduler.schedule(this::initializeTask, retrySeconds, TimeUnit.SECONDS));
+            }
         } catch (InterruptedException e) {
             logger.debug("Initialization was interrupted", e);
-            updateStatus(ThingStatus.UNKNOWN, "Initialization was interrupted");
         } finally {
             writerLock.unlock();
         }
@@ -399,35 +410,43 @@ public class NeeoBrainHandler extends BaseBridgeHandler {
      */
     @Override
     public void dispose() {
+        // stop a running initialization, it holds the lock
+        NeeoUtil.cancel(initializationTask.getAndSet(null));
+
         final Lock writerLock = stateLock.writeLock();
         writerLock.lock();
         try {
             final NeeoBrainApi api = neeoBrainApi;
             neeoBrainApi = null;
 
+            // the initialization could have planned another attempt before it stopped
             NeeoUtil.cancel(initializationTask.getAndSet(null));
             NeeoUtil.cancel(checkStatus.getAndSet(null));
 
-            if (forwardActionServlet != null) {
-                forwardActionServlet = null;
-
-                if (api != null) {
-                    try {
-                        api.deregisterForwardActions();
-                    } catch (IOException e) {
-                        logger.debug("IOException occurred deregistering the forward actions: {}", e.getMessage(), e);
-                    }
-                }
-
-                if (servletPath != null) {
-                    httpService.unregister(servletPath);
-                    servletPath = null;
+            if (forwardActionServlet != null && api != null) {
+                try {
+                    api.deregisterForwardActions();
+                } catch (IOException e) {
+                    logger.debug("IOException occurred deregistering the forward actions: {}", e.getMessage(), e);
                 }
             }
+            removeServlet();
 
             NeeoUtil.close(api);
         } finally {
             writerLock.unlock();
+        }
+    }
+
+    /**
+     * Removes the servlet for the forward actions, if there is one
+     */
+    private void removeServlet() {
+        forwardActionServlet = null;
+        final String localServletPath = servletPath;
+        if (localServletPath != null) {
+            servletPath = null;
+            httpService.unregister(localServletPath);
         }
     }
 
