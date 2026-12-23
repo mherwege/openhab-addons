@@ -217,8 +217,10 @@ public class NeeoRoomHandler extends BaseBridgeHandler {
             properties.put("Key", roomKey);
 
             final ThingBuilder thingBuilder = editThing();
-            thingBuilder.withLabel(room.getName() + " (NEEO " + brainApi.getBrain().getKey() + ")")
-                    .withProperties(properties).withChannels(ChannelUtils.generateChannels(thingUid, room));
+            final String label = NeeoUtil.getThingLabel(getThing().getLabel(), "Neeo Room", room.getName(),
+                    brainApi.getBrain().getKey(), getNeeoBrainId());
+            thingBuilder.withLabel(label).withProperties(properties)
+                    .withChannels(ChannelUtils.generateChannels(thingUid, room));
             updateThing(thingBuilder.build());
 
             NeeoUtil.checkInterrupt();

@@ -94,6 +94,29 @@ public class NeeoUtil {
     }
 
     /**
+     * Gets the label for a thing from the name on the brain, unless the user gave the thing another label
+     *
+     * @param label the current label of the thing
+     * @param typeLabel the label of the thing type, used if a thing has no label of its own
+     * @param name the name on the brain
+     * @param brainKey the key of the brain
+     * @param brainId the id of the brain, used in the label of discovered things
+     * @return the label
+     */
+    public static String getThingLabel(@Nullable String label, String typeLabel, @Nullable String name,
+            @Nullable String brainKey, @Nullable String brainId) {
+        if (label == null || label.isBlank() || label.equals(typeLabel) || label.endsWith(getLabelSuffix(brainKey))
+                || label.endsWith(getLabelSuffix(brainId))) {
+            return name + getLabelSuffix(brainKey);
+        }
+        return label;
+    }
+
+    private static String getLabelSuffix(@Nullable String brain) {
+        return " (NEEO " + brain + ")";
+    }
+
+    /**
      * Require the specified value to be a non-null, non-empty string
      *
      * @param value the value to check

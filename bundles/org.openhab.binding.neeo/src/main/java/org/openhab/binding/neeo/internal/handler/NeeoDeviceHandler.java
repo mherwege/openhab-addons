@@ -226,8 +226,10 @@ public class NeeoDeviceHandler extends BaseThingHandler {
             }
 
             final ThingBuilder thingBuilder = editThing();
-            thingBuilder.withLabel(device.getName() + " (NEEO " + brainApi.getBrain().getKey() + ")")
-                    .withProperties(properties).withChannels(ChannelUtils.generateChannels(thingUid, device));
+            final String label = NeeoUtil.getThingLabel(getThing().getLabel(), "Neeo Device", device.getName(),
+                    brainApi.getBrain().getKey(), getNeeoBrainId());
+            thingBuilder.withLabel(label).withProperties(properties)
+                    .withChannels(ChannelUtils.generateChannels(thingUid, device));
             updateThing(thingBuilder.build());
 
             NeeoUtil.checkInterrupt();
