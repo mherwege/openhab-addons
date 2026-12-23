@@ -835,8 +835,8 @@ public class VolumioHandler extends BaseThingHandler {
                     radioStations = stations;
                 }
             }
-            setOptions(service, VolumioBindingConstants.CHANNEL_PLAY_RADIO_STREAM, stations.values().stream()
-                    .map(entry -> new StateOption(entry.uri(), entry.title())).toList());
+            setOptions(service, VolumioBindingConstants.CHANNEL_PLAY_RADIO_STREAM,
+                    stations.values().stream().map(entry -> new StateOption(entry.uri(), entry.title())).toList());
         }
     }
 
