@@ -116,8 +116,8 @@
 	</channel-type>
 	<!-- Channel Types for the NEEO Room -->
 	<channel-group-type id="room-state">
-		<label>Room State</label>
-		<description>The room's state</description>
+		<label>Recipe Execution</label>
+		<description>The execution of a recipe started by openHAB</description>
 		<channels>
 			<channel id="currentStep" typeId="room-state-currentstep"/>
 		</channels>
@@ -125,7 +125,7 @@
 	<channel-type id="room-state-currentstep">
 		<kind>trigger</kind>
 		<label>Current Step</label>
-		<description>The current step executing</description>
+		<description>Triggers for each step of a recipe started by openHAB, with the text of the step</description>
 		<event>
 		</event>
 	</channel-type>

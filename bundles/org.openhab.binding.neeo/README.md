@@ -210,18 +210,19 @@ The following properties are available at the time of this writing:
 The NEEO Room is dynamically generated from the Brain.
 Each Room will dynamically generate the following channel groups:
 
-1. Each Room will have exactly one "room-state" representing the current state of the Room.
+1. Each Room will have exactly one "room-state" representing the execution of a Recipe that openHAB started.
 1. Each Room will have zero or more "room-recipe-xxx" (where xxx is the Recipe key) groups representing each Recipe in the Room.
 1. Each Room will have zero or more "room-scenario-xxx" (where xxx is the Scenario key) groups representing each Scenario in the Room.
 
-#### Room State Group
+#### Recipe Execution Group
 
-The following channels will be in the Room state group:
+The following channels will be in the Recipe Execution group (with id `state`):
 
 | Channel Type ID    | Read/Write | Item Type    | Description                                                                                |
 |--------------------|------------|--------------|--------------------------------------------------------------------------------------------|
-| currentStep*       | R          | trigger      | Displays the current step being executed                                                   |
+| currentStep*       | R          | trigger      | Triggers for each step being executed                                                      |
 
+The event is the text of the step, and is empty when the last step has ended.
 Current Step will ONLY be triggered if openHAB started the corresponding recipe (or scenario).
 If the NEEO Remote or NEEO App starts the recipe or scenario, the currentStep will never be triggered.
 
