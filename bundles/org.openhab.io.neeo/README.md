@@ -353,6 +353,7 @@ You must specify all the hard buttons for a capability (as specified in the NEEO
 Example: if you only defined VOLUME DOWN but not VOLUME UP, the button will not work on the remote.
 Likewise, which hard buttons are active or not additionally depends on the NEEO device type.
 1. Switch - this will create a virtual switch with the text from the "NEEO Label" and will send an ON or OFF command to the associated item.
+For a rollershutter item, ON sends DOWN (closed) and OFF sends UP (open).
 Additionally, a switch can be bound to hard button pairs (the VOLUME keys, the POWER ON/OFF, the CHANNELS, etc).
 The command that is sent is dependent on the KEYS chosen (POWER ON/OFF will send ON/OFF to the underlying item; all others will send an INCREASE/DECREASE).
 Similar to the "Button" type, please review the NEEO SDK documentation.

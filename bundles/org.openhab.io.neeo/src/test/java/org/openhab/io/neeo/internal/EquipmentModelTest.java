@@ -32,6 +32,7 @@ import org.openhab.core.items.ItemRegistry;
 import org.openhab.core.library.items.ColorItem;
 import org.openhab.core.library.items.DimmerItem;
 import org.openhab.core.library.items.PlayerItem;
+import org.openhab.core.library.items.RollershutterItem;
 import org.openhab.core.library.items.StringItem;
 import org.openhab.core.library.items.SwitchItem;
 import org.openhab.core.semantics.Equipment;
@@ -253,6 +254,8 @@ public class EquipmentModelTest {
 
         assertEquals(NeeoCapabilityType.SWITCH, EquipmentModel.suggestCapabilityType(power, ItemSubType.NONE));
         assertEquals(NeeoCapabilityType.SLIDER, EquipmentModel.suggestCapabilityType(volume, ItemSubType.NONE));
+        final RollershutterItem blinds = new RollershutterItem("Blinds");
+        assertEquals(NeeoCapabilityType.SLIDER, EquipmentModel.suggestCapabilityType(blinds, ItemSubType.NONE));
         final SwitchItem status = tag(new SwitchItem("Status"), "Status", "Status");
         assertEquals(NeeoCapabilityType.TEXTLABEL, EquipmentModel.suggestCapabilityType(status, ItemSubType.NONE));
         final ColorItem color = new ColorItem("Color");

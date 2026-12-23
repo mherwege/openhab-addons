@@ -12,6 +12,8 @@
  */
 package org.openhab.io.neeo.internal;
 
+import java.util.List;
+
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.core.items.Item;
@@ -252,10 +254,14 @@ public class NeeoItemValueConverter {
                 }
                 break;
             case "switch":
-                if ("true".equalsIgnoreCase(actionValue)) {
-                    return OnOffType.ON;
-                } else if ("false".equalsIgnoreCase(actionValue)) {
-                    return OnOffType.OFF;
+                final boolean isOn = "true".equalsIgnoreCase(actionValue);
+                if (isOn || "false".equalsIgnoreCase(actionValue)) {
+                    final List<Class<? extends Command>> commandTypes = item.getAcceptedCommandTypes();
+                    if (commandTypes.contains(UpDownType.class) && !commandTypes.contains(OnOffType.class)) {
+                        // a closed rollershutter (100%) is shown as on
+                        return isOn ? UpDownType.DOWN : UpDownType.UP;
+                    }
+                    return OnOffType.from(isOn);
                 }
                 break;
         }

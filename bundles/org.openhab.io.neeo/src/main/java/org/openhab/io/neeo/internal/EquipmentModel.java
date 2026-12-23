@@ -208,9 +208,9 @@ public class EquipmentModel {
         }
         switch (baseItem.getType().split(":")[0]) {
             case "Switch":
-            case "Rollershutter":
                 return isReadOnly ? NeeoCapabilityType.TEXTLABEL : NeeoCapabilityType.SWITCH;
             case "Dimmer":
+            case "Rollershutter":
                 return isReadOnly ? NeeoCapabilityType.TEXTLABEL : NeeoCapabilityType.SLIDER;
             case "Color":
                 return isReadOnly || subType != ItemSubType.BRIGHTNESS ? NeeoCapabilityType.EXCLUDE

@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.openhab.core.items.GenericItem;
 import org.openhab.core.library.items.DimmerItem;
 import org.openhab.core.library.items.PlayerItem;
+import org.openhab.core.library.items.RollershutterItem;
 import org.openhab.core.library.items.StringItem;
 import org.openhab.core.library.items.SwitchItem;
 import org.openhab.core.library.types.OnOffType;
@@ -27,6 +28,7 @@ import org.openhab.core.library.types.PercentType;
 import org.openhab.core.library.types.PlayPauseType;
 import org.openhab.core.library.types.RewindFastforwardType;
 import org.openhab.core.library.types.StringType;
+import org.openhab.core.library.types.UpDownType;
 import org.openhab.core.types.Command;
 import org.openhab.core.types.State;
 import org.openhab.io.neeo.internal.servletservices.models.PathInfo;
@@ -57,6 +59,20 @@ public class NeeoItemValueConverterTest {
         assertEquals(PlayPauseType.PLAY, press(new PlayerItem("Item"), PlayPauseType.PAUSE, "TOGGLE"));
         assertEquals(PlayPauseType.PAUSE, press(new PlayerItem("Item"), PlayPauseType.PLAY, "TOGGLE"));
         assertEquals(PlayPauseType.PLAY, press(new PlayerItem("Item"), RewindFastforwardType.REWIND, "TOGGLE"));
+    }
+
+    @Test
+    public void switchUsesTheCommandsOfTheItem() {
+        assertEquals(OnOffType.ON, toSwitch(new SwitchItem("Item"), "true"));
+        assertEquals(OnOffType.OFF, toSwitch(new DimmerItem("Item"), "false"));
+        assertEquals(UpDownType.DOWN, toSwitch(new RollershutterItem("Item"), "true"));
+        assertEquals(UpDownType.UP, toSwitch(new RollershutterItem("Item"), "false"));
+    }
+
+    private static @Nullable Command toSwitch(GenericItem item, String value) {
+        final PathInfo path = new PathInfo(new String[] { "device", "volumio:player:test", item.getName(), "none", "1",
+                "switch", "actor", "default", value });
+        return NeeoItemValueConverter.convert(item, path);
     }
 
     @Test
