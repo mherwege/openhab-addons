@@ -69,8 +69,8 @@ public class NeeoIrCodeTest {
         assertEquals("sendir,1:1,1,38000,1,1,10,30,10,1700,10,70,10,1700",
                 NeeoIrCode.learnedToSendir("f=38000&s=10.30.10.1700.10.70.10.1700.10.30.10.1700"));
         // a shorter signal while the button is held
-        assertEquals("sendir,1:1,1,38000,1,1,342,171,21,64,21,21,21,1500", NeeoIrCode
-                .learnedToSendir("f=38000&s=342.171.21.64.21.21.21.1500.342.85.21.3650.342.85.21.1500"));
+        assertEquals("sendir,1:1,1,38000,1,1,342,171,21,64,21,21,21,1500",
+                NeeoIrCode.learnedToSendir("f=38000&s=342.171.21.64.21.21.21.1500.342.85.21.3650.342.85.21.1500"));
     }
 
     @Test
