@@ -570,6 +570,7 @@ function neeoController($scope, $http, $timeout, $window, orderBy, $uibModal, _)
                     templateUrl: 'showlog.html',
                     controller: 'ShowLog',
                     controllerAs: '$ctrl',
+                    windowClass: 'app-modal-log',
                     resolve: {
                       log: function () {
                         return response.data.message;
@@ -1313,10 +1314,28 @@ angular.module('ui.bootstrap').controller('AdvanceProperties', function ($scope,
   });
 
 
-angular.module('ui.bootstrap').controller('ShowLog', function ($scope, $sce, $uibModalInstance, log) {
+angular.module('ui.bootstrap').controller('ShowLog', function ($document, $sce, $uibModalInstance, log) {
     var $ctrl = this;
     
     $ctrl.log = $sce.trustAsHtml(log);
+
+    $ctrl.copy = function() {
+        // the clipboard API of the browser is only available with https
+        var body = $document[0].getElementById('showLog-body');
+        var area = $document[0].createElement('textarea');
+        area.value = body.innerText;
+        area.className = 'copyArea';
+        body.parentNode.appendChild(area);
+        area.select();
+        var copied = $document[0].execCommand('copy');
+        area.remove();
+        if (copied) {
+            $.jGrowl('Copied');
+        } else {
+            $.jGrowl('Copying failed, select the text in the window to copy it', {theme : 'jgrowl-error'});
+        }
+    }
+
     $ctrl.ok = function () {
       $uibModalInstance.close();
     };

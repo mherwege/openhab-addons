@@ -73,6 +73,7 @@ The brain should be listed in the resulting table.
 
 1. The 'phone' icon will bring up the EUI associated with the NEEO Brain.
 1. The 'file' icon will allow you to view the associated NEEO Brain's log.
+   Use the Copy button to copy the log to the clipboard.
 1. The 'dot' icon will blink the LED on the associated NEEO Brain (allowing you to identify the brain if you have multiple ones).
 1. The 'trash' icon will disconnect from the related Brain.
 

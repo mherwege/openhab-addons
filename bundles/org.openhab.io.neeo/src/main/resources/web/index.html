@@ -81,9 +81,10 @@
                 <div class="showLog-header modal-header">
                     <h3 class="showLog-title modal-title" id="showLog-title">Log File</h3>
                 </div>
-                <div class='logfile' ng-bind-html='$ctrl.log'>
+                <div class='logfile' id="showLog-body" ng-bind-html='$ctrl.log'>
                 </div>
                 <div class="showLog-footer modal-footer">
+                    <button class="btn btn-primary" type="button" ng-click="$ctrl.copy()">Copy</button>
                     <button class="btn btn-primary" type="button" ng-click="$ctrl.ok()">OK</button>
                 </div>
             </script>

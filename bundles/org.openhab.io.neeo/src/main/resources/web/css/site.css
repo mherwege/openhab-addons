@@ -452,16 +452,32 @@
 .advProp-body .deviceCapabilities {
 }
 
+.app-modal-log .modal-dialog {
+	width: 94vw;
+	max-width: 1800px;
+}
+
 .logfile {
-	max-width: 1000px;
-	width: 100%;
-	height: 300px;
+	height: calc(100vh - 200px);
+	min-height: 200px;
 	overflow: auto;
+	background-color: black;
 }
 
 .logfile pre {
-    background-color: black;
-    color: white;
+	display: inline-block;
+	min-width: 100%;
+	margin: 0;
+	border: 0;
+	border-radius: 0;
+	background-color: black;
+	color: white;
+}
+
+/* used to copy a text, must be part of the page but not visible */
+.copyArea {
+	position: fixed;
+	opacity: 0;
 }
 
 .brainActions2 button {
