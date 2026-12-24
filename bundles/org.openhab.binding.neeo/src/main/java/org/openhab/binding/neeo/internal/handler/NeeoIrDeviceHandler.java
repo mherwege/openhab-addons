@@ -23,6 +23,7 @@ import java.util.regex.Pattern;
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.openhab.binding.neeo.internal.NeeoConstants;
+import org.openhab.binding.neeo.internal.NeeoIrButtonConfig;
 import org.openhab.binding.neeo.internal.NeeoIrCode;
 import org.openhab.binding.neeo.internal.action.NeeoIrDeviceActions;
 import org.openhab.core.config.core.Configuration;
@@ -75,9 +76,9 @@ public class NeeoIrDeviceHandler extends BaseThingHandler {
         String error = null;
         for (Channel channel : getThing().getChannels()) {
             final String channelId = channel.getUID().getId();
-            final Object code = channel.getConfiguration().get(NeeoConstants.CONFIG_IR_CODE);
+            final NeeoIrButtonConfig config = channel.getConfiguration().as(NeeoIrButtonConfig.class);
             try {
-                newCodes.put(channelId, NeeoIrCode.toSendir(code == null ? "" : code.toString()));
+                newCodes.put(channelId, NeeoIrCode.toSendir(config.code, config.repeats));
             } catch (IllegalArgumentException e) {
                 error = "Channel " + channelId + ": " + e.getMessage();
             }
@@ -142,7 +143,10 @@ public class NeeoIrDeviceHandler extends BaseThingHandler {
         final Channel oldChannel = getThing().getChannel(channelUID);
         final ChannelBuilder builder = oldChannel != null ? ChannelBuilder.create(oldChannel)
                 : callback.createChannelBuilder(channelUID, NeeoConstants.IR_BUTTON_UID).withLabel(channelId);
-        builder.withConfiguration(new Configuration(Map.of(NeeoConstants.CONFIG_IR_CODE, code)));
+        final Configuration configuration = oldChannel != null ? new Configuration(oldChannel.getConfiguration())
+                : new Configuration();
+        configuration.put(NeeoConstants.CONFIG_IR_CODE, code);
+        builder.withConfiguration(configuration);
         if (!label.isBlank()) {
             builder.withLabel(label);
         }

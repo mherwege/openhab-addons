@@ -172,16 +172,20 @@ The following are the configurations available to each of the bridges/things:
 
 This Thing has no parameters, it only needs the NEEO Brain as its bridge.
 It is not discovered.
-Add a channel of the type `ir-button` for each button, with this parameter:
+Add a channel of the type `ir-button` for each button, with these parameters:
 
 | Name                 | Type    | Required | Default | Description                                                                                                    |
 |----------------------|---------|----------|---------|----------------------------------------------------------------------------------------------------------------|
 | code                 | string  | Yes      | (None)  | The IR code to send                                                                                            |
+| repeats              | integer | No       | 1       | How many times the signal is sent, from 1 to 10                                                                |
 
 The code can have one of these formats:
 
 - Global Caché `sendir`, such as `sendir,1:1,1,38000,1,1,342,171,21,64,21,3800`.
 - Learned Pronto, in hexadecimal words, starting with `0000`.
+
+By default, the code is sent as it is.
+With more `repeats`, only the part of the code that is meant to be repeated is sent again.
 
 ## Channels
 
@@ -288,6 +292,10 @@ The action returns what was saved, or why it failed.
 
 Learned channels are only kept if the Thing was created in the UI.
 For a Thing in a file, copy the code from the result to the file.
+
+Many remotes repeat the signal as long as you hold the button.
+These repeats are not saved, because some devices see every repeat as a new press, for example of a power button.
+If a device doesn't react to a learned code, increase the parameter `repeats` of the channel.
 
 ## Full Example
 

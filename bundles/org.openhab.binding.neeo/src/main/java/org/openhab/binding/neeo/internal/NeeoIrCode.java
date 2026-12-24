@@ -12,6 +12,9 @@
  */
 package org.openhab.binding.neeo.internal;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -48,6 +51,13 @@ public class NeeoIrCode {
     /** The off time in ms after a code without repeats */
     private static final int END_GAP_MS = 100;
 
+    /** The maximum number of times a signal can be sent */
+    private static final int MAX_REPEATS = 10;
+
+    /** The difference between 2 times that are the same, in periods of the carrier and as a part of the time */
+    private static final int TOLERANCE = 8;
+    private static final double RELATIVE_TOLERANCE = 0.25;
+
     private NeeoIrCode() {
     }
 
@@ -75,8 +85,42 @@ public class NeeoIrCode {
     }
 
     /**
+     * Converts a code, and repeats the signal
+     *
+     * @param code the code, either sendir or Pronto
+     * @param repeats how many times the signal is sent, 1 to send the code as it is
+     * @return the code in sendir format
+     * @throws IllegalArgumentException if the code or the number of repeats is not valid
+     */
+    public static String toSendir(String code, int repeats) {
+        if (repeats < 1 || repeats > MAX_REPEATS) {
+            throw new IllegalArgumentException("Repeats must be from 1 to " + MAX_REPEATS);
+        }
+        final String sendir = toSendir(code);
+        if (repeats == 1) {
+            return sendir;
+        }
+        // sendir, connector address, id, frequency, repeat, offset, times
+        final String[] parts = sendir.split(",", 7);
+        final String[] times = parts[6].split(",");
+        final int start;
+        try {
+            start = Integer.parseInt(parts[5]) - 1;
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Invalid sendir code");
+        }
+        if (start < 0 || start >= times.length || start % 2 != 0) {
+            throw new IllegalArgumentException("Invalid sendir code");
+        }
+        final String repeated = String.join(",", Arrays.asList(times).subList(start, times.length));
+        return String.join(",", parts[0], parts[1], parts[2], parts[3], "1", "1", parts[6])
+                + ("," + repeated).repeat(repeats - 1);
+    }
+
+    /**
      * Converts a code learned by the brain. It may have more than one press of the button, and may be cut off in the
-     * middle of a code. Only the complete codes of the first press are used.
+     * middle of a code. Only the complete codes of the first press are used. A remote repeats the signal as long as the
+     * button is held, these repeats are removed.
      *
      * @param learned the result of the brain
      * @return the code in sendir format
@@ -109,9 +153,51 @@ public class NeeoIrCode {
         if (end == 0) {
             throw new IllegalArgumentException("The IR code is not complete");
         }
+        end = getSignalEnd(times, end, frequency);
         return "sendir,1:1,1," + frequency + ",1,1,"
                 + IntStream.of(times).limit(end).mapToObj(String::valueOf).collect(Collectors.joining(",")) + ","
                 + (gap > 0 ? gap : frequency * END_GAP_MS / 1000);
+    }
+
+    /**
+     * Finds the end of the signal without its repeats. A signal has 2 parts if the remote alternates between them.
+     *
+     * @param times the on and off times
+     * @param end the end of the last complete part, without the off time after it
+     * @param frequency the frequency
+     * @return the end of the signal, without the off time after it
+     */
+    private static int getSignalEnd(int[] times, int end, int frequency) {
+        final List<int[]> parts = new ArrayList<>();
+        final List<Integer> ends = new ArrayList<>();
+        int start = 0;
+        for (int i = 1; i <= end; i += 2) {
+            if (i == end || 1000L * times[i] / Math.max(1, frequency) >= REPEAT_GAP_MS) {
+                parts.add(Arrays.copyOfRange(times, start, i));
+                ends.add(i);
+                start = i + 1;
+            }
+        }
+        for (int length = 1; length <= 2; length++) {
+            if (parts.size() > length && isRepeated(parts, length)) {
+                return ends.get(length - 1);
+            }
+        }
+        // some remotes send a much shorter signal while the button is held
+        if (parts.size() > 1 && parts.get(1).length * 2 < parts.get(0).length
+                && isRepeated(parts.subList(1, parts.size()), 1)) {
+            return ends.get(0);
+        }
+        return end;
+    }
+
+    private static boolean isRepeated(List<int[]> parts, int length) {
+        return IntStream.range(length, parts.size()).allMatch(i -> isSame(parts.get(i), parts.get(i - length)));
+    }
+
+    private static boolean isSame(int[] part, int[] other) {
+        return part.length == other.length && IntStream.range(0, part.length).allMatch(i -> Math
+                .abs(part[i] - other[i]) <= Math.max(TOLERANCE, RELATIVE_TOLERANCE * Math.max(part[i], other[i])));
     }
 
     private static String prontoToSendir(String pronto) {

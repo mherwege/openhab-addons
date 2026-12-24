@@ -104,6 +104,11 @@
 				<label>IR Code</label>
 				<description>The IR code in sendir (Global Cache) or learned Pronto format</description>
 			</parameter>
+			<parameter name="repeats" type="integer" min="1" max="10">
+				<label>Repeats</label>
+				<description>How many times the signal is sent, some devices need more than one</description>
+				<default>1</default>
+			</parameter>
 		</config-description>
 	</channel-type>
 	<!-- Channel types for the NEEO Brain -->

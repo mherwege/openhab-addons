@@ -16,6 +16,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Tests the conversion of IR codes
@@ -46,7 +48,7 @@ public class NeeoIrCodeTest {
     @Test
     public void learnedCodeOfTheFirstPressIsUsed() {
         // 2 codes, and after 273 ms a part of the next press
-        assertEquals("sendir,1:1,1,37037,1,1,65,64,32,3395,65,64,32,3395",
+        assertEquals("sendir,1:1,1,37037,1,1,65,64,32,3395",
                 NeeoIrCode.learnedToSendir("f=37037&s=65.64.32.3395.65.64.32.10124.65.32.32.64"));
     }
 
@@ -56,6 +58,52 @@ public class NeeoIrCodeTest {
                 NeeoIrCode.learnedToSendir("f=38000&s=342.171.21.1500.342.85"));
         assertEquals("sendir,1:1,1,38000,1,1,342,171,21,1500,342,85,21,1500",
                 NeeoIrCode.learnedToSendir("f=38000&s=342.171.21.1500.342.85.21"));
+    }
+
+    @Test
+    public void repeatsOfALearnedCodeAreRemoved() {
+        // the times are not exactly the same
+        assertEquals("sendir,1:1,1,38000,1,1,32,34,67,66,32,3399",
+                NeeoIrCode.learnedToSendir("f=38000&s=32.34.67.66.32.3399.31.35.65.68.34.3397.34.32.66.65.31.3399"));
+        // 2 alternating signals
+        assertEquals("sendir,1:1,1,38000,1,1,10,30,10,1700,10,70,10,1700",
+                NeeoIrCode.learnedToSendir("f=38000&s=10.30.10.1700.10.70.10.1700.10.30.10.1700"));
+        // a shorter signal while the button is held
+        assertEquals("sendir,1:1,1,38000,1,1,342,171,21,64,21,21,21,1500", NeeoIrCode
+                .learnedToSendir("f=38000&s=342.171.21.64.21.21.21.1500.342.85.21.3650.342.85.21.1500"));
+    }
+
+    @Test
+    public void differentSignalsOfALearnedCodeAreKept() {
+        assertEquals("sendir,1:1,1,38000,1,1,32,34,67,1500,32,66,34,1500",
+                NeeoIrCode.learnedToSendir("f=38000&s=32.34.67.1500.32.66.34.1500"));
+    }
+
+    @Test
+    public void codeIsRepeated() {
+        final String code = "sendir,1:1,1,38000,1,1,67,34,31,3860";
+
+        assertEquals(code, NeeoIrCode.toSendir(code, 1));
+        assertEquals("sendir,1:1,1,38000,1,1,67,34,31,3860,67,34,31,3860,67,34,31,3860", NeeoIrCode.toSendir(code, 3));
+        // only the part from the offset is repeated, and the parameter replaces the count in the code
+        assertEquals("sendir,1:1,1,38000,1,1,342,171,21,1500,21,1500",
+                NeeoIrCode.toSendir("sendir,1:1,1,38000,4,3,342,171,21,1500", 2));
+        assertEquals("sendir,1:1,1,38000,4,3,342,171,21,1500",
+                NeeoIrCode.toSendir("sendir,1:1,1,38000,4,3,342,171,21,1500", 1));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = { -1, 0, 11 })
+    public void invalidRepeatsAreRejected(int repeats) {
+        assertThrows(IllegalArgumentException.class,
+                () -> NeeoIrCode.toSendir("sendir,1:1,1,38000,1,1,67,34,31,3860", repeats));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "0", "2", "5", "99999999999" })
+    public void codeWithInvalidOffsetIsNotRepeated(String offset) {
+        assertThrows(IllegalArgumentException.class,
+                () -> NeeoIrCode.toSendir("sendir,1:1,1,38000,1," + offset + ",67,34,31,3860", 2));
     }
 
     @Test
