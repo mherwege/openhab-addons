@@ -1,21 +1,230 @@
-@CHARSET "ISO-8859-1";
+@CHARSET "UTF-8";
+
+/* colors of the main UI of openHAB */
+:root {
+	--neeo-accent: #e64a19;
+	--neeo-accent-dark: #c13e15;
+	--neeo-accent-text: #c13e15;
+	--neeo-page: #fafafa;
+	--neeo-card: #fff;
+	--neeo-text: #212121;
+	--neeo-text-light: #6d6d72;
+	--neeo-border: #dcdce0;
+	--neeo-row: #f6f6f7;
+	--neeo-button: #ececef;
+	--neeo-button-hover: #dfdfe4;
+	--neeo-ok: #2e7d32;
+	--neeo-error: #c62828;
+	--neeo-warning: #b45f00;
+	color-scheme: light;
+}
+
+:root.dark {
+	--neeo-accent-text: #ff8a65;
+	--neeo-page: #121212;
+	--neeo-card: #1c1c1d;
+	--neeo-text: #e8e8e8;
+	--neeo-text-light: #a0a0a5;
+	--neeo-border: #3a3a3d;
+	--neeo-row: #252527;
+	--neeo-button: #333336;
+	--neeo-button-hover: #444448;
+	--neeo-ok: #81c784;
+	--neeo-error: #ef9a9a;
+	--neeo-warning: #ffb74d;
+	color-scheme: dark;
+}
+
+body {
+	background-color: var(--neeo-page);
+	color: var(--neeo-text);
+	font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+	padding-bottom: 2em;
+}
+
+input:not([type='checkbox']), select, textarea {
+	background-color: var(--neeo-card);
+	color: var(--neeo-text);
+	border: 1px solid var(--neeo-border);
+	border-radius: 4px;
+	padding: 1px 5px;
+}
+
+input:not([type='checkbox']), select {
+	height: 24px;
+}
+
+input:focus, select:focus, textarea:focus {
+	outline: 2px solid var(--neeo-accent);
+	outline-offset: -1px;
+}
+
+input[type='checkbox'] {
+	accent-color: var(--neeo-accent);
+}
+
+input:disabled {
+	opacity: .5;
+}
+
+.btn, .btn:focus, .btn-warning, .btn-warning:focus {
+	background-color: var(--neeo-button);
+	border-color: transparent;
+	color: var(--neeo-text);
+}
+
+.btn:hover, .btn:active, .btn-warning:hover, .btn-warning:active, .open>.btn.dropdown-toggle {
+	background-color: var(--neeo-button-hover) !important;
+	border-color: transparent !important;
+	color: var(--neeo-text) !important;
+}
+
+.btn.btn-primary, .btn.btn-primary:focus, .btn.btn-primary[disabled] {
+	background-color: var(--neeo-accent-dark);
+	color: #fff;
+}
+
+.btn.btn-primary:hover, .btn.btn-primary:active {
+	background-color: var(--neeo-accent) !important;
+	color: #fff !important;
+}
+
+.btn:focus-visible {
+	outline: 2px solid var(--neeo-accent);
+}
+
+.modal-content, .popover, .dropdown-menu {
+	background-color: var(--neeo-card);
+	color: var(--neeo-text);
+	border-color: var(--neeo-border);
+}
+
+.modal-content {
+	border-radius: 8px;
+	overflow: hidden;
+}
+
+.modal-header, .modal-footer {
+	border-color: var(--neeo-border);
+}
+
+.modal-title {
+	font-size: 18px;
+	font-weight: 600;
+}
+
+.dropdown-menu>li {
+	padding: 2px 15px;
+	cursor: pointer;
+}
+
+.dropdown-menu>li>a {
+	margin: -2px -15px;
+	padding: 2px 15px;
+	color: var(--neeo-text);
+}
+
+.dropdown-menu>li:not(.dropdown-header):hover, .dropdown-menu>li>a:hover {
+	background-color: var(--neeo-button);
+	color: var(--neeo-text);
+}
+
+.dropdown-menu>.dropdown-header {
+	cursor: default;
+	color: var(--neeo-text-light);
+}
+
+.dark .popover>.arrow, .dark .popover>.arrow:after {
+	border-bottom-color: var(--neeo-border);
+}
+
+.dark legend {
+	color: var(--neeo-text);
+}
+
+.dark .select2-container .select2-choice, .dark .select2-drop, .dark .select2-search input {
+	background: var(--neeo-card) !important;
+	color: var(--neeo-text) !important;
+	border-color: var(--neeo-border) !important;
+}
+
+.dark .select2-container .select2-choice .select2-arrow {
+	background: var(--neeo-button) !important;
+	border-color: var(--neeo-border) !important;
+}
+
+.nav-tabs {
+	border-bottom: 1px solid var(--neeo-border);
+}
+
+.nav-tabs>li>a, .nav-tabs>li>a:focus {
+	border: 0;
+	border-bottom: 3px solid transparent;
+	color: var(--neeo-text-light);
+	font-weight: 500;
+}
+
+.nav-tabs>li>a:hover {
+	background-color: transparent;
+	border-color: var(--neeo-border);
+	color: var(--neeo-text);
+}
+
+.nav-tabs>li.active>a, .nav-tabs>li.active>a:focus, .nav-tabs>li.active>a:hover {
+	background-color: transparent;
+	border: 0;
+	border-bottom: 3px solid var(--neeo-accent);
+	color: var(--neeo-accent-text);
+}
+
+.nav-tabs>li>a:focus {
+	outline: 0;
+}
+
+.nav-tabs>li>a:focus-visible {
+	outline: 2px solid var(--neeo-accent);
+}
+
+.neeoBrains .table, .neeoBrains .table>thead>tr>th, .neeoBrains .table>tbody>tr>td {
+	border-color: var(--neeo-border);
+	border-left: 0;
+	border-right: 0;
+	vertical-align: middle;
+}
+
+.neeoBrains .table {
+	border: 0;
+	margin: 0;
+}
+
+.neeoBrains .table>thead>tr>th {
+	color: var(--neeo-text-light);
+	font-size: 13px;
+	font-weight: 600;
+	border-top: 0;
+}
+
+.neeoBrains .table>tbody>tr, .neeoBrains .table>tbody>tr:hover {
+	background-color: transparent;
+}
 
 #neeoApp .connected {
 	font-weight: bold;
 }
 
 #neeoApp .success {
-	color: green;
+	background-color: transparent;
+	color: var(--neeo-ok);
 }
 
 #neeoApp .danger {
-	color: red;
+	background-color: transparent;
+	color: var(--neeo-error);
 }
 
 .jgrowl-error {
-	color: yellow;
 	font-weight: bold;
-	background-color: lightred;
+	background-color: #c62828 !important;
 }
 
 #neeoApp .popover {
@@ -37,7 +246,12 @@
 	position: fixed;
 	top: auto;
 	left: auto;
-	width: inherit;
+	min-width: 190px;
+	background-color: var(--neeo-card);
+}
+
+.select2-results .select2-highlighted {
+	background: var(--neeo-accent-dark);
 }
 
 .devicePopover .popoverName {
@@ -70,9 +284,7 @@
 }
 
 .addItems-action.itemImport .importLabel {
-	border: 1px solid #ccc;
 	display: inline-block;
-	background-color: buttonface;
 	cursor: pointer;
 }
 
@@ -99,25 +311,39 @@
 	width: 100vw;
 }
 
+/* the bar uses the full width of the window */
 .header {
-	margin: 1em 0em;
+	display: flex;
+	align-items: center;
+	gap: 2em;
+	margin-bottom: 1.5em;
+	padding: 1em 0;
+	background-color: var(--neeo-card);
+	border-bottom: 1px solid var(--neeo-border);
+	box-shadow: 0 0 0 100vmax var(--neeo-card);
+	clip-path: inset(0 -100vmax);
 }
 
-.header img {
-	width: 262px;
-	display: inline-block;
-	margin-right: 2em;
+.header .logo {
+	width: 180px;
+}
+
+.header .darkLogo, .dark .header .lightLogo {
+	display: none;
+}
+
+.dark .header .darkLogo {
+	display: block;
 }
 
 .header .title {
-	font-size: larger;
-	font-style: italic;
+	font-size: 20px;
+	font-weight: 600;
 }
 
 .header .disclaimer {
 	font-size: smaller;
-	margin-left: 3px;
-	margin-top: .5em;
+	color: var(--neeo-text-light);
 }
 
 .neeoBrains {
@@ -141,33 +367,35 @@
 }
 
 .tab-content {
-	border-right: 1px solid #ddd;
-	border-left: 1px solid #ddd;
-	border-bottom: 1px solid #ddd;
+	margin-top: 1em;
+	background-color: var(--neeo-card);
+	border: 1px solid var(--neeo-border);
+	border-radius: 8px;
 }
 
 .empty {
 	padding: .5em 1em;
-	border: 1px solid black;
-	font-weight: bold;
+	font-weight: 600;
 	font-size: large;
 }
 
 .toolBar {
 	display: inline-block;
-	margin: .5em;
-	background-color: lightblue;
-	padding: 3px;
-	border-radius: 5px;
+	margin: 1em 1em .5em 1em;
 }
 
 .toolBar .toolBarAction {
 	display: inline-block;
-	margin-left: 3px 5px;
+	margin-right: 1em;
 }
 
 .toolBar .toolBarAction input {
-	border-radius: 3px;
+	width: 16em;
+	height: 28px;
+}
+
+.toolBar .toolBarAction .btn {
+	height: 28px;
 }
 
 .toolBar .toolBarAction .buttonText {
@@ -176,7 +404,7 @@
 }
 
 .openhabThings {
-	padding: .5em;
+	padding: .5em 1em 1em 1em;
 	overflow: auto;
 }
 
@@ -190,16 +418,6 @@
 	white-space: nowrap;
 }
 
-.openhabThings .criteria {
-	padding: .5em 1em;
-	border: 1px solid black;
-	margin-bottom: 1em;
-}
-
-.openhabThings .criteria label {
-	margin-right: .5em;
-}
-
 .openhabThings .devices .deviceInfo {
 	clear: both;
 	height: 30px;
@@ -208,7 +426,8 @@
 .openhabThings .devices .deviceInfo.title1, .openhabThings .devices .deviceInfo.title2
 	{
 	height: initial;
-	font-weight: bold;
+	color: var(--neeo-text-light);
+	font-weight: 600;
 }
 
 .openhabThings .devices .deviceInfo>div {
@@ -256,7 +475,11 @@
 }
 
 .openhabThings .devices .deviceInfo .deviceType {
-	width: 200px;
+	width: 220px;
+}
+
+.openhabThings .devices .deviceInfo .deviceType input {
+	width: 180px;
 }
 
 .openhabThings .devices .deviceDetails {
@@ -274,13 +497,14 @@
 	height: 30px;
 	padding: 0 5px;
 	display: table;
-	border-top: 1px solid lightgray;
-	border-bottom: 1px solid lightgray;
+	border-top: 1px solid var(--neeo-border);
+	border-bottom: 1px solid var(--neeo-border);
 	margin: -1px 0 0 -1px;
 }
 
 .openhabThings .devices .detailHeader {
-	font-weight: bold;
+	color: var(--neeo-text-light);
+	font-weight: 600;
 }
 
 .openhabThings .devices .detailInfo>div, .openhabThings .devices .detailHeader>div
@@ -358,13 +582,14 @@
 }
 
 .openhabThings .devices .channelRange input {
-	width: 3em;
-    max-width: 15em;
-    min-width: 15em;
+	width: 4.2em;
+    max-width: 4.2em;
+    min-width: 4.2em;
 }
 
 .openhabThings .devices .deviceActions button.save.canSave {
-	background-color: lightgreen;
+	background-color: var(--neeo-accent-dark);
+	color: #fff;
 }
 
 .openhabThings .devices .deviceActions .advProp.btn {
@@ -372,11 +597,11 @@
 }
 
 .deviceEvenRow {
-	background-color: #F5F5F5;
+	background-color: var(--neeo-row);
 }
 
 .detailEvenRow {
-	background-color: lightyellow;
+	background-color: var(--neeo-row);
 }
 
 .secondButton {
@@ -385,34 +610,15 @@
 }
 
 .deviceBreak {
+	margin: 18px 0 5px 0;
+	padding: 3px 0;
+	border-bottom: 1px solid var(--neeo-border);
+	color: var(--neeo-accent-text);
 	font-weight: 600;
-	margin: 10px 0px 5px 0px;
-	padding: 3px;
-	border-radius: 5px;
-}
-
-.deviceBreak.newDeviceBreak {
-	background: lightgreen;
-}
-
-.deviceBreak.equipmentDeviceBreak {
-	background: lightblue;
 }
 
 .duplicateDevice {
-	color: darkorange;
-}
-
-.deviceBreak.virtualDeviceBreak {
-	background: lightgoldenrodyellow;
-}
-
-.deviceBreak.triggerDeviceBreak {
-	background: lightsteelblue;
-}
-
-.deviceBreak.normalDeviceBreak {
-	background: lightgray;
+	color: var(--neeo-warning);
 }
 
 .advProp-body {
@@ -422,7 +628,8 @@
 .advProp-body fieldset {
     padding: .35em .625em .75em;
     margin: 0 2px;
-    border: 1px solid silver;
+    border: 1px solid var(--neeo-border);
+    border-radius: 4px;
     margin-bottom: 1em;
 }
 
@@ -430,8 +637,9 @@
     font-size: 14px;
     font-weight: bold;
     padding: 0.2em 0.5em;
-    border: 1px solid gray;
-    margin-bottom: 10px;
+    border: 0;
+    width: auto;
+    margin-bottom: 0;
 }
 
 .advProp-body .props label {
@@ -497,7 +705,7 @@
 
 .listItems-body table .error {
     font-weight: bold;
-    color: red;
+    color: var(--neeo-error);
 }
 
 .listItems-body table tr td {

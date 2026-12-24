@@ -1,3 +1,20 @@
+// use the light or dark mode that is selected in the main UI of openHAB
+(function() {
+    var systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+    var setMode = function() {
+        var mode = 'auto';
+        try {
+            mode = window.localStorage.getItem('openhab.ui:theme.dark') || 'auto';
+        } catch (e) {
+            // no access to the settings of the browser, use the mode of the system
+        }
+        document.documentElement.classList.toggle('dark', mode === 'dark' || (mode !== 'light' && systemDark.matches));
+    };
+    setMode();
+    systemDark.addEventListener('change', setMode);
+    window.addEventListener('storage', setMode);
+})();
+
 var underscore = angular.module('underscore', []);
 underscore.factory('_', ['$window', function($window) {
     return $window._; // assumes underscore has already been loaded on the page

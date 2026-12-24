@@ -59,6 +59,8 @@ There are a number of tabs:
 1. Brains - will allow you to view the status of any connected brain (see Brains Tab below).
 1. Devices - will allow you to configure the devices for the brain (see Devices Tab below).
 
+The dashboard uses the light or dark mode that is selected in the main UI of openHAB, if you open both in the same browser.
+
 Press the refresh button (next to the tab header) to refresh the information on the particular tab.
 
 ### Brains Tab
@@ -117,7 +119,7 @@ Mappings consist of two parts:
 1. Mapping of an openHAB item or trigger channels to one or more NEEO capabilities.
 
 Please see this screenshot for reference to the next two sections.
-This screen partially shows the setup of my Russound (whole house music system):
+This screen shows the mapping of a radio, with its buttons, a text label, a slider and a list:
 ![Configuration](doc/dashboardthings.png)
 
 #### openHAB Equipment

@@ -3,6 +3,7 @@
 
     <head>
         <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>NEEO Integration</title>
         <script src="js/thirdparty/jquery.min.js"></script>
         <script src="js/thirdparty/angular.min.js"></script>
@@ -18,7 +19,6 @@
         
         <link rel="stylesheet" href="css/thirdparty/all.min.css">
         <link rel="stylesheet" href="css/thirdparty/bootstrap.min.css">
-        <link rel="stylesheet" href="css/thirdparty/bootstrap-theme.min.css">
         <link rel="stylesheet" href="css/thirdparty/jquery.jgrowl.min.css" />
         <link rel="stylesheet" href="css/thirdparty/select.min.css">
         <link rel="stylesheet" href="css/thirdparty/select2.css">
@@ -40,7 +40,7 @@
                         </tr>
                         <tr>
                             <td class='popoverName'>Status</td>
-                            <td class='popoverValue connected' ng-class="{ 'success': device.thingStatus=='ONLINE', 'danger': device.thingStatus!='ONLINE' }">{{device.thingStatus}}</td>
+                            <td class='popoverValue connected' ng-class="{ 'success': device.thingStatus=='ONLINE', 'danger': device.thingStatus!='ONLINE' && !ctrl.isEquipment(device) && !ctrl.isVirtualDevice(device) }">{{device.thingStatus}}</td>
                         </tr>
                         <tr>
                             <td class='popoverName'>Keys</td>
@@ -330,23 +330,12 @@
             </script>
 
             <div class="header">
-                <table>
-                    <tbody>
-                        <tr>
-                            <td>
-                                <img src="img/neeo.svg" />
-                            </td>
-                            <td>
-                                <div class="title">Integration Status and Settings</div>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>
-                                <div class="disclaimer">This binding was not written by or supported by NEEO</div>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+                <img class="logo lightLogo" src="img/openhab-logo.svg" alt="openHAB" />
+                <img class="logo darkLogo" src="img/openhab-logo-white.svg" alt="openHAB" />
+                <div>
+                    <div class="title">NEEO Integration</div>
+                    <div class="disclaimer">This binding was not written by or supported by NEEO</div>
+                </div>
             </div>
 
             <uib-tabset active="active"> 
